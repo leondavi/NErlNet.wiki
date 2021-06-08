@@ -13,4 +13,4 @@ Add here image of nerlnet structure
 ### cppSANN FSM
 An Erlang OTP StateM module... 
 
-### ErlBridge
+### ErlBridge (NIF)
