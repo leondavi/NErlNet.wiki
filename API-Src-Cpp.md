@@ -6,7 +6,7 @@ BuildScript.py - Build Cpp part of the script compiles all the cpp files includi
 
 ### NerlNIF: 
 Converts Erlang terms to C++ type terms. Adding a cross API between an Erlang module to cppSANN AI library.
-(future support for Openn and ONNX transfer).
+(future support is planned for Openn and ONNX models transfer).
 
 ### bridgeController.h:
 cppBridgeController  - A singleton that contains a map with all the models created and their MID.
