@@ -12,7 +12,8 @@ Add here image of nerlnet structure
 
 ### ClientStatem
 
-### nerlNetStatem.erl - The state machine of the worker. Gets train/predict/create commands from the main server and calls erlModule functions accordingly sends back the results threw client Statem.
+### nerlNetStatem.erl
+The state machine of the worker. Gets train/predict/create commands from the main server and calls erlModule functions accordingly sends back the results threw client Statem.
 
 ### ErlBridge (NIF)
 Contains:
