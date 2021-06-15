@@ -10,12 +10,12 @@ Add here image of nerlnet structure
 
 ### Source:
 
-### ClientStatem
+### ClientStatem:
 
-### nerlNetStatem.erl
+### nerlNetStatem:
 The state machine of the worker. Gets train/predict/create commands from the main server and calls erlModule functions accordingly sends back the results threw client Statem.
 
-### ErlBridge (NIF)
+### ErlBridge (NIF):
 Contains:
 NerlNIF.cpp - The NIF itself. Converts Erlang commands to C++. Opens new threads for train/predict functions. Creates new modules and maintains the bridgeController singleton.
 bridgeController.h - Singleton. Maintains all the modules and their MID in a map.
