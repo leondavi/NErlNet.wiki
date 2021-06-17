@@ -90,6 +90,7 @@ For each mode there are more parameters according to train/predict/create struct
 
 #### ErlNifFunc nif_funcs
 Describes a NIF by its name in erlang, arity, implementation in c/c++ (ERL_NIF_TERM) and dirty nif flag.
+```
 static ErlNifFunc nif_funcs[] = {
     {"train_predict_create", 6, train_predict_create_nif,ERL_NIF_DIRTY_JOB_CPU_BOUND}, // For train
     {"train_predict_create", 5, train_predict_create_nif,ERL_NIF_DIRTY_JOB_CPU_BOUND}, // For predict
@@ -98,6 +99,7 @@ static ErlNifFunc nif_funcs[] = {
     {"get_weights", 1, get_weights_nif}, // Get weights
     {"set_weights", 3, set_weights_nif} // Set weights
 };
+```
 
 
 #### ERL_NIF_INIT(erlModule, nif_funcs, load, NULL, NULL, NULL)
