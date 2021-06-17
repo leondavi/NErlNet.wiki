@@ -88,7 +88,9 @@ It gets a few parameters:
 mode = 0 - model creation, 1 - train, 2 - predict
 For each mode there are more parameters according to train/predict/create structs. It converts them to the appropriate types and start the train/predict threads or create function for module train/predict/creation and returns to the calling process from erlang.
 
-#### static ErlNifFunc nif_funcs[] = {
+#### ErlNifFunc nif_funcs
+Describes a NIF by its name in erlang, arity, implementation in c/c++ (ERL_NIF_TERM) and dirty nif flag.
+static ErlNifFunc nif_funcs[] = {
     {"train_predict_create", 6, train_predict_create_nif,ERL_NIF_DIRTY_JOB_CPU_BOUND}, // For train
     {"train_predict_create", 5, train_predict_create_nif,ERL_NIF_DIRTY_JOB_CPU_BOUND}, // For predict
     {"create_module", 6, train_predict_create_nif, ERL_NIF_DIRTY_JOB_CPU_BOUND}, // For module create. scheduler
@@ -96,7 +98,6 @@ For each mode there are more parameters according to train/predict/create struct
     {"get_weights", 1, get_weights_nif}, // Get weights
     {"set_weights", 3, set_weights_nif} // Set weights
 };
-Describes a NIF by its name in erlang, arity, implementation in c/c++ (ERL_NIF_TERM) and dirty nif flag.
 
 
 #### ERL_NIF_INIT(erlModule, nif_funcs, load, NULL, NULL, NULL)
