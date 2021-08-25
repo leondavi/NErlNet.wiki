@@ -3,5 +3,14 @@ Nerlnet is highly configurable and very modular platform, it supports different 
 The "Erlang":https://www.erlang.org/ is the core of the distributed system of Nerlnet. The network of Nerlnet is based on "Cowboy":https://github.com/ninenines/cowboy and it is based on common network modules: Servers, Routers and Clients. Clients can host sources that generate data in the network, and workers that execute neural networks implemented in C++, such as "cppSANN":https://github.com/leondavi/cppSANN, under IoT hardware constraints.
 
 
-### Nerlnet architecture:
-![Nerlnet Architecture](https://user-images.githubusercontent.com/18975070/130082950-0ebcf728-206d-444e-9459-0465b771cd97.jpg)
+**Nerlnet architecture**:
+
+The left side of the figure describes communication between API Python server (API-PS) and Nerlnet Main-Server (NERL-MS). 
+The API-PS loads configurations of experiment from a JSON file and sends them to Nerlnet MainServer which builds 
+the network before the experiment. 
+
+On the right side of the figure there are the NERL-MS and distributed network components as defined in JSON configuration file.
+Red communication lines are dedicated for monitoring and statistics collection from the distributed network. 
+Blue arrows are communication lines of the distributed network. 
+Distributed network components such as router, edge compute unit and sensors (or data generators) can be deployed on any hardware and even multiple components per hardware. 
+!https://user-images.githubusercontent.com/18975070/130082950-0ebcf728-206d-444e-9459-0465b771cd97.jpg!
