@@ -10,6 +10,7 @@
 [Nerlnet Design](https://github.com/leondavi/NErlNet/wiki/Nerlnet-Design)
 
 ### Definitions
+[OpenNN Definitions](https://github.com/leondavi/NErlNet/wiki/OpenNN-Definitions)
 
 ### API
 [Source Cpp](https://github.com/leondavi/NErlNet/wiki/API-Src-Cpp) <br>
