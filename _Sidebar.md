@@ -8,7 +8,7 @@
 ### Content 
 [External Libraries](https://github.com/leondavi/NErlNet/wiki/External-Libraries) <br>
 [Nerlnet Design](https://github.com/leondavi/NErlNet/wiki/Nerlnet-Design)<br>
-[Experiment Configuration Json Files](https://github.com/leondavi/NErlNet/wiki/Experiment-Json)<br>
+[Experiment Configuration Json Files](https://github.com/leondavi/NErlNet/wiki/Experiment-Configuration-Json-Files)<br>
 
 ### Definitions
 [OpenNN Definitions](https://github.com/leondavi/NErlNet/wiki/OpenNN-Definitions)
