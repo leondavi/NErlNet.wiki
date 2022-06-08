@@ -9,7 +9,7 @@ The fields the Architecture Json file are:
 >> 2. batchSize - The number of samples that a sensor send in a single packet. 
 > 2. devices - a list of devices
 >> 1. host - device ip address or DNS name. 
->> 2. entities - Names of entities that are hosted by the host. 
+>> 2. entities - A string list of comma separated names of entities that are hosted by the host (e.g. "c1,r1,s1"). 
 >>> Options for entities are: mainServer, clients (by their names e.g., "c1") and sources (by their names, e.g., "s1")
 > 3. serverAPI - A single apiServer that communicates with the mainServer
 >> 1. host - IP of serverAPI
@@ -22,12 +22,24 @@ The fields the Architecture Json file are:
 >> 1. name - the name of the worker, e.g. "w1"
 >> 2. modelId - ?
 >> 3. modelType - ?
->> 4. Scaling Method - select scaling method of the input layer 
->> 5. layerTypesList - Define the type of each layer 
+>> 4. Scaling Method - select scaling method of the input layer*** 
+>> 5. layerTypesList - Define the type of each layer*** 
 >> 6. layerSizes - Define the size of each layer
 >> 7. FederatedMode - ? 
->> 8. 
->>> Definitions for openNN model are located in: [NErlNet](https://github.com/leondavi/NErlNet)/[src_cpp](https://github.com/leondavi/NErlNet/tree/master/src_cpp)/[opennnBridge](https://github.com/leondavi/NErlNet/tree/master/src_cpp/opennnBridge)/[definitionsNN.h](https://github.com/leondavi/NErlNet/blob/master/src_cpp/opennnBridge/definitionsNN.h)
+>> 8. countLimit - ?
+>> 9. lossMethod - Define the loss method*** 
+>> 10. learningRate - Define the optimizer learning rate
+>> 11. optimizer - Select which optimizer should be used***
+>> 12. features - ? 
+>> 13. labels - ?
+>>> *** Enums of openNN fields can be found in: [NErlNet](https://github.com/leondavi/NErlNet)/[src_cpp](https://github.com/leondavi/NErlNet/tree/master/src_cpp)/[opennnBridge](https://github.com/leondavi/NErlNet/tree/master/src_cpp/opennnBridge)/[definitionsNN.h](https://github.com/leondavi/NErlNet/blob/master/src_cpp/opennnBridge/definitionsNN.h)
+> 6. clients - define the client, a layer of communication that hosts workers 
+>> 1. name - name of client
+>> 2. port - port number
+>> 3. workers - a string list of comma separated names of workers, e.g. "w1,w2,w3"
+>> 4. federated - ? 
+> 7. sources - 
+> 8. routers - 
 
 
 ### ConnectionMap Json
