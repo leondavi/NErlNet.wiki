@@ -5,11 +5,11 @@ The "Erlang":https://www.erlang.org/ is the core of the distributed system of Ne
 
 **Nerlnet architecture**:
 
-The left side of the figure describes communication between API Python server (API-PS) and Nerlnet Main-Server (NERL-MS). 
-The API-PS loads configurations of experiment from a JSON file and sends them to Nerlnet MainServer which builds 
+The left side of the figure describes communication between API Python server and Nerlnet Main-Server. 
+The ApiServer loads configurations of experiment from a JSON file and sends them to Nerlnet MainServer which builds 
 the network before the experiment. 
 
-On the right side of the figure there are the NERL-MS and distributed network components as defined in JSON configuration file.
+On the right side of the figure there are the MainServer and distributed network components as defined in JSON configuration file.
 Red communication lines are dedicated for monitoring and statistics collection from the distributed network. 
 Blue arrows are communication lines of the distributed network. 
 Distributed network components such as router, edge compute unit and sensors (or data generators) can be deployed on any hardware and even multiple components per hardware. 
