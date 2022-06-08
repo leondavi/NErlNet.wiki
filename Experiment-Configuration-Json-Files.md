@@ -2,7 +2,7 @@
 
 Architecture Json files define the hardware devices that participate Nerlnet experiment.<br>
 An example for such files can be found in path [inputJsonFiles](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles)/[Architecture](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles/Architecture)/[jsonArch2PC2Workers1Source.json](https://github.com/leondavi/NErlNet/blob/master/inputJsonFiles/Architecture/jsonArch2PC2Workers1Source.json) <br>
-The fields the Architecture Json file are:
+The fields of the Architecture Json file are:
 
 > 1. NerlnetSettings
 >> 1. frequency - defines the frequency that sensors stream data to Nerlnet network.
