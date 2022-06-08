@@ -18,7 +18,7 @@ The fields the Architecture Json file are:
 > 4. mainServer - The main server of Nerlnet 
 >> 1. port - port number
 >> 2. args - ? 
-> 5. workers
+> 5. workers - List of workers [{\<w1\>},{\<w2\>},...]
 >> 1. name - the name of the worker, e.g. "w1"
 >> 2. modelId - ?
 >> 3. modelType - ?
@@ -38,8 +38,12 @@ The fields the Architecture Json file are:
 >> 2. port - port number
 >> 3. workers - a string list of comma separated names of workers, e.g. "w1,w2,w3"
 >> 4. federated - ? 
-> 7. sources - 
-> 8. routers - 
+> 7. sources - List of sources [{\<s1\>},{\<s2\>},...], sources (aka sensors) generates stream of data into Nerlnet Network
+>> 1. name - name of source
+>> 2. port - port number of source
+> 8. routers - List of routers [{\<r1\>},{\<r2\>},...]
+>> 1. name - name of router
+>> 2. port - port number of router
 
 
 ### ConnectionMap Json
