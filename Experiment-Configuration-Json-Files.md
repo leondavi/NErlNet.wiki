@@ -12,7 +12,7 @@ The fields the Architecture Json file are:
 >> 2. entities - A string list of comma separated names of entities that are hosted by the host (e.g. "c1,r1,s1"). 
 >>> Options for entities are: mainServer, clients (by their names e.g., "c1") and sources (by their names, e.g., "s1")
 > 3. serverAPI - A single apiServer that communicates with the mainServer
->> 1. host - IP of serverAPI
+>> 1. host - IP of serverAPI (Deprecated)
 >> 2. port - port number 
 >> 3. args - ? 
 > 4. mainServer - The main server of Nerlnet 
@@ -20,8 +20,8 @@ The fields the Architecture Json file are:
 >> 2. args - ? 
 > 5. workers - List of workers [{\<w1\>},{\<w2\>},...]
 >> 1. name - the name of the worker, e.g. "w1"
->> 2. modelId - Depracated
->> 3. modelType - ?
+>> 2. modelId - Deprecated
+>> 3. modelType - Neural Network model type: CustomNN, Classification etc.***
 >> 4. Scaling Method - select scaling method of the input layer*** 
 >> 5. layerTypesList - Define the type of each layer*** 
 >> 6. layerSizes - Define the size of each layer
@@ -47,3 +47,5 @@ The fields the Architecture Json file are:
 
 
 ### ConnectionMap Json
+ 
+The connectionMap Json file defines the graph of Nerlnet Network.
