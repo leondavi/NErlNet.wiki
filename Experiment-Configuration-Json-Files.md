@@ -49,3 +49,7 @@ The fields the Architecture Json file are:
 ### ConnectionMap Json
  
 The connectionMap Json file defines the graph of Nerlnet Network.
+An example is located in: [NErlNet](https://github.com/leondavi/NErlNet)/[inputJsonFiles](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles)/[ConnectionMap](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles/ConnectionMap)
+
+> ConnectionMap - defined as follows
+>> \<routerX\> : "List,of,comma,separated,entities,that,are,connected,to,this,router"
