@@ -20,7 +20,7 @@ The fields the Architecture Json file are:
 >> 2. args - ? 
 > 5. workers - List of workers [{\<w1\>},{\<w2\>},...]
 >> 1. name - the name of the worker, e.g. "w1"
->> 2. modelId - ?
+>> 2. modelId - Depracated
 >> 3. modelType - ?
 >> 4. Scaling Method - select scaling method of the input layer*** 
 >> 5. layerTypesList - Define the type of each layer*** 
