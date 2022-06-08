@@ -15,7 +15,7 @@ https://opennn.net/<br>
 
 ### cppSANN
 A Simple Artificial Neural Network for C++. Used by the workers.
-External library made by David Leon.
+External library developed by David Leon.
 https://github.com/leondavi/cppSANN
             
  
