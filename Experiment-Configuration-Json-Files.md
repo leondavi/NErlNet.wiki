@@ -1,7 +1,7 @@
 ### Architecture Json
 
 Architecture Json files define the hardware devices that participate Nerlnet experiment.<br>
-An example for such files can be found in path [NErlNet](https://github.com/leondavi/NErlNet)/[inputJsonFiles](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles)/[Architecture](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles/Architecture)/[jsonArch2PC2Workers1Source.json](https://github.com/leondavi/NErlNet/blob/master/inputJsonFiles/Architecture/jsonArch2PC2Workers1Source.json) <br>
+An example for such files can be found in path [inputJsonFiles](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles)/[Architecture](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles/Architecture)/[jsonArch2PC2Workers1Source.json](https://github.com/leondavi/NErlNet/blob/master/inputJsonFiles/Architecture/jsonArch2PC2Workers1Source.json) <br>
 The fields the Architecture Json file are:
 
 > 1. NerlnetSettings
@@ -32,7 +32,7 @@ The fields the Architecture Json file are:
 >> 11. optimizer - Select which optimizer should be used***
 >> 12. features - ? 
 >> 13. labels - ?
->>> *** Enums of openNN fields can be found in: [NErlNet](https://github.com/leondavi/NErlNet)/[src_cpp](https://github.com/leondavi/NErlNet/tree/master/src_cpp)/[opennnBridge](https://github.com/leondavi/NErlNet/tree/master/src_cpp/opennnBridge)/[definitionsNN.h](https://github.com/leondavi/NErlNet/blob/master/src_cpp/opennnBridge/definitionsNN.h)
+>>> *** Enums of openNN fields can be found in: [src_cpp](https://github.com/leondavi/NErlNet/tree/master/src_cpp)/[opennnBridge](https://github.com/leondavi/NErlNet/tree/master/src_cpp/opennnBridge)/[definitionsNN.h](https://github.com/leondavi/NErlNet/blob/master/src_cpp/opennnBridge/definitionsNN.h)
 > 6. clients - define the client, a layer of communication that hosts workers 
 >> 1. name - name of client
 >> 2. port - port number
@@ -49,7 +49,7 @@ The fields the Architecture Json file are:
 ### ConnectionMap Json
  
 The connectionMap Json file defines the graph of Nerlnet Network.
-An example is located in: [NErlNet](https://github.com/leondavi/NErlNet)/[inputJsonFiles](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles)/[ConnectionMap](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles/ConnectionMap)
+An example is located in: [inputJsonFiles](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles)/[ConnectionMap](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles/ConnectionMap)
 
 > ConnectionMap - defined as follows
 >> \<routerX\> : "List,of,comma,separated,entities,that,are,connected,to,this,router"
