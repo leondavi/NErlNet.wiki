@@ -50,7 +50,12 @@ The fields of the Architecture Json file are:
 ### ConnectionMap Json
  
 The connectionMap Json file defines the graph of Nerlnet Network.
-An example is located in: [inputJsonFiles](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles)/[ConnectionMap](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles/ConnectionMap)
+An example is located in: [inputJsonFiles](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles)/[ConnectionMap](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles/ConnectionMap)*
+*Connection Maps now must begin with "conn_..." <br>
 
 > ConnectionMap - defined as follows
 >> \<routerX\> : "List,of,comma,separated,entities,that,are,connected,to,this,router"
+
+### Experiment Flow
+
+Will soon migrate to be fully controlled in the python Jupyter API.
