@@ -7,8 +7,10 @@ Add here image of nerlnet structure
 ### Main Server:
 
 ### Router:
+A simple Erlang gen_server that gets messages, decodes them, and passes them on as needed.
 
 ### Source:
+A data source/sensor. At setup it gets the data that is to be transferred during the experiment, and does so according to the system parameters.
 
 ### ClientStatem:
 
