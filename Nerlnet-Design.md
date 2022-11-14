@@ -3,8 +3,10 @@ Add here image of nerlnet structure
 ## Components:
 
 ### Python Server:
+An interactive programmable UI to construct experiments.
 
 ### Main Server:
+The interaction point of NerlNet with the python UI / API.
 
 ### Router:
 A simple Erlang gen_server that gets messages, decodes them, and passes them on as needed.
