@@ -6,7 +6,7 @@
 ### Content 
 [External Libraries](https://github.com/leondavi/NErlNet/wiki/External-Libraries) <br>
 [Nerlnet Design](https://github.com/leondavi/NErlNet/wiki/Nerlnet-Design)<br>
-[Experiment Configuration Json Files](https://github.com/leondavi/NErlNet/wiki/Experiment-Configuration-Json-Files)<br>
+[Experiment Configuration Json Files](https://github.com/leondavi/NErlNet/wiki/Network-and-Experiment-Configuration-Json-Files)<br>
 [Examples](https://github.com/leondavi/NErlNet/wiki/Examples)
 
 ### Definitions
