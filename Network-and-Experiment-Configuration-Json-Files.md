@@ -58,4 +58,6 @@ An example is located in: [inputJsonFiles](https://github.com/leondavi/NErlNet/t
 
 ### Experiment Flow
 
+Describes the data that the experiment will use. Includes path to data, size of batch, how many batches to send, etc..
+
 Will soon migrate to be fully controlled in the python Jupyter API.
