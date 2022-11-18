@@ -2,14 +2,13 @@
 
 There are 3 kinds of files that a Nerlnet experiment demands.  
 arch_<file name>.json defines the network and device architecture.  
-conn_<file name>.json defines the connection mapping between devices.
+conn_<file name>.json defines the connection mapping between devices.  
 exp_<file name>.json defines the experiment flow / what data is in the experiment.
 
 ### Architecture Json
 
 Architecture Json files define the hardware devices that participate Nerlnet experiment.<br>
-An example for such files can be found in path [inputJsonFiles](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles)/[Architecture](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles/Architecture)/[jsonArch2PC2Workers1Source.json](https://github.com/leondavi/NErlNet/blob/master/inputJsonFiles/Architecture/jsonArch2PC2Workers1Source.json)* <br>
-*Arch files now must begin with "arch_..." followed by a description of the file (# of devices, # of workers, etc). <br>
+An example for such files can be found in path [inputJsonFiles](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles)/[Architecture](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles/Architecture)/[jsonArch2PC2Workers1Source.json](https://github.com/leondavi/NErlNet/blob/master/inputJsonFiles/Architecture/jsonArch2PC2Workers1Source.json)<br>
 The fields of the Architecture Json file are:
 
 > 1. NerlnetSettings
@@ -57,8 +56,7 @@ The fields of the Architecture Json file are:
 ### ConnectionMap Json
  
 The connectionMap Json file defines the graph of Nerlnet Network.
-An example is located in: [inputJsonFiles](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles)/[ConnectionMap](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles/ConnectionMap)*
-*Connection Maps now must begin with "conn_..." <br>
+An example is located in: [inputJsonFiles](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles)/[ConnectionMap](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles/ConnectionMap)  
 
 > ConnectionMap - defined as follows
 >> \<routerX\> : "List,of,comma,separated,entities,that,are,connected,to,this,router"
