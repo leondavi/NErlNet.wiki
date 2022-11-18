@@ -1,3 +1,10 @@
+## Configuring NerlNet
+
+There are 3 kinds of files that a Nerlnet experiment demands.  
+arch_<file name>.json defines the network and device architecture.  
+conn_<file name>.json defines the connection mapping between devices.
+exp_<file name>.json defines the experiment flow / what data is in the experiment.
+
 ### Architecture Json
 
 Architecture Json files define the hardware devices that participate Nerlnet experiment.<br>
