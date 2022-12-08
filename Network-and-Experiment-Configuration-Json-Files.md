@@ -63,6 +63,16 @@ An example is located in: [inputJsonFiles](https://github.com/leondavi/NErlNet/t
 
 ### Experiment Flow
 
+> 1. Batches per source
+>> 1. Training: number of batches a source will send to workers during training phase
+>> 2. Prediction: number of batches a source will send to workers during prediction phase
+> 2. Training
+>> 1. source name: which source sends this data
+>> 2. workers: which workers this source is responsible for
+>> 3. CSV path: the data to send
+> 3. Prediction...... same as training
+
+
 Describes the data that the experiment will use. Includes path to data, size of batch, how many batches to send, etc..
 
 Will soon migrate to be fully controlled in the python Jupyter API.
