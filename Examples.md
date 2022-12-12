@@ -1,4 +1,4 @@
-Examples
+To run an experiment after install, make sure the JSONS are formatted and filled correctly and that jsonDir has correct path. The NN data as well.
 
 ### Experiment Json
 
