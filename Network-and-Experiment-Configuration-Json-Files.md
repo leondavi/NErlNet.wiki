@@ -62,17 +62,17 @@ An example is located in: [inputJsonFiles](https://github.com/leondavi/NErlNet/t
 >> \<routerX\> : "List,of,comma,separated,entities,that,are,connected,to,this,router"
 
 ### Experiment Flow
+Describes the data that the experiment will use. Includes path to data, size of batch, how many batches to send, etc..
+CSV Path should describe the data type be followed by ```_train / _predict```
 
 > 1. Batches per source
 >> 1. Training: number of batches a source will send to workers during training phase
 >> 2. Prediction: number of batches a source will send to workers during prediction phase
-> 2. Training
+> 2. Training: array of sources:
 >> 1. source name: which source sends this data
 >> 2. workers: which workers this source is responsible for
 >> 3. CSV path: the data to send
 > 3. Prediction...... same as training
-
-
-Describes the data that the experiment will use. Includes path to data, size of batch, how many batches to send, etc..
+> 4. Statistics
 
 Will soon migrate to be fully controlled in the python Jupyter API.
