@@ -1,4 +1,5 @@
-To run an experiment after install, make sure the JSONS are formatted and filled correctly and that jsonDir has correct path. The NN data as well.
+To run an experiment after install, make sure the JSONS are formatted and filled correctly and that jsonDir has correct path.
+The NN data should be saved in a csv, with name ending with _training / _prediction, in the inputDataDir.
 
 ### Experiment Json
 
