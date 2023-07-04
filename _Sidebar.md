@@ -1,6 +1,6 @@
 ## Nerlnet 
 <p align="center">
-  <img src="https://github.com/leondavi/NErlNet/blob/master/nerlnet_log_large.jpg" width="250" title="NerlNet">
+  <img src="https://github.com/leondavi/NErlNet/blob/master/NerlnetLogo.png" width="250" title="NerlNet">
 </p>
 
 ### Content 
