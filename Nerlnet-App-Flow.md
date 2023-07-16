@@ -22,7 +22,16 @@ afterwards, the main app opens all entities on the device.
 after all entities and their servers have opened, they are all ready to get messages from the api server (thru the main server).  
 This concludes that init stage.
 
-## Getting data
-before an experiment (or training/predication phase) can start, the relevant data needs to be uploaded to the sources / sensors.
-This 
+## Setting data in source
+before an experiment (or training/predication phase) can start, the relevant data needs to be uploaded to the sources.
+This is done thru specific handlers that read the CSV and pass it along. When the data reaches the source, it loads it and waits for a start casting message.
+
+## Train / Predict phases
+Stage 1: mainserver tells clients to go to appropriate state. Clients make sure all workers are ready, and send back ACK to mainserver
+Stage 2: mainserver sends start casting to all sensors. they send data at Frequency Hz to relevant workers.
+Stage 3: workers get sample thru clients and train/predict according to phase.
+Stage 4: when source sends all data / the amount set for experiment, it sends ACK back to mainserver.
+Stage 5: mainserver tells clients to go to idle (?)
+
+## 
 
