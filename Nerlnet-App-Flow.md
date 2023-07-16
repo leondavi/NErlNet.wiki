@@ -2,7 +2,7 @@
 
 ## Communication in Nerlnet
 all communication in Nerlnet is HTTP based. if an entity wants to communicate with another, it must call nerl_tools:sendHTTP/4 which generates a new HTTP request using httpc:request. 
-the relevant entity will get and handle the request in the appropriate handler
+the relevant entity will get and handle the request in the appropriate handler.
 
 ##  Nerlnet App Init
 Stage 1: App start and Initator
@@ -25,3 +25,4 @@ This concludes that init stage.
 ## Getting data
 before an experiment (or training/predication phase) can start, the relevant data needs to be uploaded to the sources / sensors.
 This 
+
