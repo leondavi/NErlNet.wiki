@@ -1,17 +1,17 @@
 ## Setting an Experiment
 When first cloning the repository, only Nerlnet code is copied. This means that additional setup scripts must be run.  
-The NerlnetBuild.sh script will automatically create and get data from the NerlnetData repo into the inputDataDir. This includes synthetic normal dist. / health / MNist data.
+The ```NerlnetBuild.sh``` script will automatically create and get data from the NerlnetData repo into the inputDataDir. This includes synthetic normal dist. / health / MNist data.
 
 ### Reading Data
-Nerlnet currently uses 3 data files to run experiments: <DATA>_training.csv, <DATA>_prediction.csv, and <DATA>_prediction_test.csv.  
+Nerlnet currently uses 3 data files to run experiments: ```<DATA>_training.csv, <DATA>_prediction.csv, and <DATA>_prediction_test.csv```.  
 the training and prediction_test data includes features + labels, while prediction only has the labels.
 
 ## Configuring NerlNet
 
 There are 3 kinds of files that a Nerlnet experiment demands.  
-arch_<file name>.json defines the network and device architecture.  
-conn_<file name>.json defines the connection mapping between devices.  
-exp_<file name>.json defines the experiment flow / what data is in the experiment.
+```arch_<file name>.json``` defines the network and device architecture.  
+```conn_<file name>.json``` defines the connection mapping between entities.  
+```exp_<file name>.json``` defines the experiment flow / what data is in the experiment.
 
 ### Architecture Json
 
