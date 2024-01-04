@@ -4,8 +4,8 @@
 </p>
 
 ### Table of Content 
-- [External Libraries](https://github.com/leondavi/NErlNet/wiki/External-Libraries) 
 - [Nerlnet Design](https://github.com/leondavi/NErlNet/wiki/Nerlnet-Design) 
 - [Nerlnet NIF Implementation](https://github.com/leondavi/NErlNet/wiki/Nerlnet-NIF-Implementation) 
+- [External Libraries](https://github.com/leondavi/NErlNet/wiki/External-Libraries) 
 - [Experiment Configuration Json Files](https://github.com/leondavi/NErlNet/wiki/Network-and-Experiment-Configuration-Json-Files)<br>
 - [Examples](https://github.com/leondavi/NErlNet/wiki/Examples)
