@@ -49,8 +49,8 @@ Returns 0 on success, otherwise an errno value is returned to indicate the error
 The newly created thread begins executing in the function pointed to by func, and func is passed arg as argument.
 When erl_drv_thread_create returns, the thread identifier of the newly created thread is available in *tid.
 opts can be either a NULL pointer, or a pointer to an ErlDrvThreadOpts structure.
-If opts is a NULL pointer (0), default options are used, otherwise the passed options are used.
-NerlnetNIF use this function to start a dirty thread that performs machine learning tasks, e.g., train or predict phases.
+If opts is a NULL pointer (0), default options are used, otherwise the passed options are used.  
+NerlnetNIF uses this function to start a dirty thread that performs machine learning tasks, e.g., train or predict phases.
 At the end of the task a message is sent back to the process that invoked the dirty thread.
             
 ``` ERL_NIF_INIT(erlModule, nif_funcs, load, NULL, NULL, NULL) ```.  
