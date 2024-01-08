@@ -38,7 +38,7 @@ The library fails to load if load returns anything other than 0. load can be NUL
 
 
 ``` int enif_thread_create(char *name, ErlNifTid *tid, void * (*func)(void *), void *args, ErlNifThreadOpts *opts) ```
-Start a thread with trainFun function to train the model in a separate thread
+Start a thread with func function.
 name - A string (array of chars) that identifies the created thread.  
        It is used to identify the thread in planned future debug functionality.  
 tid - A pointer to a thread identifier variable.  
@@ -50,6 +50,8 @@ The newly created thread begins executing in the function pointed to by func, an
 When erl_drv_thread_create returns, the thread identifier of the newly created thread is available in *tid.
 opts can be either a NULL pointer, or a pointer to an ErlDrvThreadOpts structure.
 If opts is a NULL pointer (0), default options are used, otherwise the passed options are used.
+NerlnetNIF use this function to start a dirty thread that performs machine learning tasks, e.g., train or predict phases.
+At the end of the task a message is sent back to the process that invoked the dirty thread.
             
 ``` ERL_NIF_INIT(erlModule, nif_funcs, load, NULL, NULL, NULL) ```.  
 This is the magic macro to initialize a NIF library.  It is to be evaluated in global file scope.
