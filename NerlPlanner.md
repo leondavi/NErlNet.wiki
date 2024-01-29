@@ -26,10 +26,10 @@ Model type allows user to select between several pre-defined models. A custom ne
 Declare the number of neurons of each layer. Each layer must have a size definition. Sizes of layers are separated by ",".
 There is a simple layer size which is an integer positive value that defines the number of neurons for a 1D dimension layer. In addition, there is a complex layer size string which declares a multi-dimensional layers, E.g., CNN layers.
 Example of NN sizes definitions:  
-First layer complex size of CNN: "128x128k3x3s2x2x1p1x1"
-Second layer size: "4096"
-Third layer size: "128"
-Last layer size: "4" 
-As one string: "128x128k3x3s2x2x1p1x1,4096,128,4" 
+First layer complex size of CNN: "128x128k3x3s2x2x1p1x1".  
+Second layer size: "4096".  
+Third layer size: "128".  
+Last layer size: "4".  
+The input string to layer sizes should be: "128x128k3x3s2x2x1p1x1,4096,128,4"  
 
-Explain here about fields and optional arguments
+Noa and Ohad - TODO continue the explanations as I did about fields (each one of them).
