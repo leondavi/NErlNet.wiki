@@ -5,6 +5,7 @@
 
 ### Table of Content 
 - [Nerlnet Design](https://github.com/leondavi/NErlNet/wiki/Nerlnet-Design) 
+- [NerlPlanner](https://github.com/leondavi/NErlNet/wiki/NerlPlanner)
 - [Nerlnet NIF Implementation](https://github.com/leondavi/NErlNet/wiki/Nerlnet-NIF-Implementation) 
 - [External Libraries](https://github.com/leondavi/NErlNet/wiki/External-Libraries) 
 - [Experiment Configuration Json Files](https://github.com/leondavi/NErlNet/wiki/Network-and-Experiment-Configuration-Json-Files)<br>
