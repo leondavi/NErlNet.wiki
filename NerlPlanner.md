@@ -18,7 +18,7 @@ Follow the steps:
 
 
 ### 1.1 Worker Model Definition Json File
-This is the worker dialog menu which can be used for generating worker models json files.  
+The worker dialog menu assists with generating worker models json files.  
 A json model can also be imported to this dialog for editing and saved as a new model.  
 <p align="center">
   <img src="https://github.com/leondavi/NErlNet/assets/18975070/c85bb8a4-467c-4d3b-a5a6-947bb16fa0fa" 
