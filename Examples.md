@@ -1,11 +1,13 @@
 To run an experiment after install, make sure the JSONS are formatted and filled correctly and that jsonDir has correct path.
 The NN data should be saved in a csv, with name ending with _training / _prediction, in the inputDataDir.
 
+Look for more example in [example directory](https://github.com/leondavi/NErlNet/tree/master/examples) in repo.
+
 ### Experiment Json
 
 
 ### Python Flow
-From the [/examples/](https://github.com/leondavi/NErlNet/tree/data-split/examples) folder:
+
 ```
 from apiServer import *
 from experiment import *
