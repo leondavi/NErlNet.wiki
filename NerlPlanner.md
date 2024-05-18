@@ -96,9 +96,17 @@ Then workers can be bound to client as follows:
   Worker's list is updated by client's workers each time that a client is loaded.  
 
 #### 1.4.2 Source
+Source is an entity that streams data toward the worker for training or prediction, depends on current phase of the Nerlnet cluster.  
+Currently, only a CSV source type is supported.  
+Source supports several policies of sending batches to its target workers:  
+- Round Robin: a batch is sent to a worker chosen by RR method. 
+- Random: a batch is sent to a randomly chosen worker. 
+- Casting: a batch is sent to all workers. 
 
 #### 1.4.3 Router
-
+Router is an entity that connects entities together in Nerlnet.  
+The router can help user to form communication graphs layouts that influence the path that data flows through until it reaches the worker.  
+Routers collect statistics of messages and batches that are routed.  
 
 
 ## Experiment Flow JSON File
