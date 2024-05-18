@@ -2,24 +2,38 @@ Add here image of nerlnet structure
 
 ## Components:
 
-### Python Server:
-An interactive programmable UI to construct experiments.
+### API Server:
+An API that communicates with Nerlnet main server.  
+It gives the user control over the Nerlnet cluster and the experiment flow of it.  
+The API Server is a python module that can be used also from a Jupyter notebook.  
+The script of [NerlnetJupyterLaunch.sh](https://github.com/leondavi/NErlNet/blob/master/NerlnetJupyterLaunch.sh) opens an environment to use API Server to conduct an Erlang experiment.  
+See the help menu from an instance of an APIServer by calling the help method:  
+```
+   from apiServer import *
+   api_server_inst = ApiServer()
+   api_server_inst.help()
+```
 
 ### Main Server:
-The interaction point of NerlNet with the python UI / API.
+TODO
 
 ### Router:
-A simple Erlang gen_server that gets messages, decodes them, and passes them on as needed.
+TODO
 
 ### Source:
-A data source/sensor. At setup it gets the data that is to be transferred during the experiment, and does so according to the system parameters.
+TODO
 
-### ClientStatem:
+### Client:
+TODO
 
-### nerlNetStatem:
-The state machine of the worker. Gets train/predict/create commands from the main server and calls erlModule functions accordingly sends back the results threw client Statem.
+### Workers State Machine:  
+Worker is an entity in Nerlnet that manages the ML model on the edge.  
+The worker has NIF functions that bridges Erlang with Cpp libraries for efficient NN implementation.  
+The worker behaving as a state machine with 4 states: Init -> Idle <-> Train <-> Idle <-> Predict.  
+The communication of worker with other entities and vice versa is managed by its host client.  
 
-### ErlBridge (NIF):
+### OpenNN Bridge (NIF):
+TODO
 Contains:
 NerlNIF.cpp - The NIF itself. Converts Erlang commands to C++. Opens new threads for train/predict functions. Creates new modules and maintains the bridgeController singleton.
 bridgeController.h - Singleton. Maintains all the modules and their MID in a map.
