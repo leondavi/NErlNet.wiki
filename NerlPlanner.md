@@ -1,5 +1,5 @@
 # NerlPlanner
-NerlPlanner is a tool that assists with generating configuration files of type JSON for Nerlnet.  
+NerlPlanner is a GUI tool of Nerlnet project that assists with generating configuration json files required by Nerlnet.  
 There are 3 types of configurations files that configure a Nerlnet distribution ML experiment: 
 ## 1. Distributed Configuration JSON File
 Distributed Configuration File (dc_\<name\>.json), describes the layout of a Nerlnet distributed machine learning Cluster. 
