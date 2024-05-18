@@ -9,8 +9,8 @@ The left side of the figure describes communication between API Python server an
 The ApiServer loads configurations of experiment from a JSON file and sends them to Nerlnet MainServer which builds 
 the network before the experiment. 
 
-On the right side of the figure there are the MainServer and distributed network components as defined in JSON configuration file.
-Red communication lines are dedicated for monitoring and statistics collection from the distributed network. 
+On the right side of the figure there are the MainServer and distributed ML cluster that consists of entities as defined in JSON configuration file (Routers, Sources, and Workers - Edge Compute Devices).
+Red communication lines are dedicated for monitoring and statistics collection from the distributed ML cluster. 
 Blue arrows are communication lines of the distributed network. 
 Distributed network components such as router, edge compute unit and sensors (or data generators) can be deployed on any hardware and even multiple components per hardware. 
 !https://user-images.githubusercontent.com/18975070/130082950-0ebcf728-206d-444e-9459-0465b771cd97.jpg!
