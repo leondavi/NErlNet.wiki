@@ -1,5 +1,7 @@
 # NerlPlanner
 NerlPlanner is a GUI tool of Nerlnet project that assists with generating configuration json files required by Nerlnet.  
+To run Nerlplanner execute the script: ```./NerlnetPlanner.sh``` located at repo's main folder.  
+Nerlplanner is currently supported only on Ubuntu machines with Python 3 and Virtualenv installed.  
 There are 3 types of configurations files that configure a Nerlnet distribution ML experiment: 
 ## 1. Distributed Configuration JSON File
 Distributed Configuration File (dc_\<name\>.json), describes the layout of a Nerlnet distributed machine learning Cluster. 
