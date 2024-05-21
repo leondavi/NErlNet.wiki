@@ -33,3 +33,10 @@ Specific events are triggered in generic worker
 
 ### Get All Messages
 
+
+## Specific Workers
+
+### Federated Client
+
+### Federated Server
+
