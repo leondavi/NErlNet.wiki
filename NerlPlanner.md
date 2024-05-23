@@ -89,13 +89,14 @@ This is a figure of the "Entities" section in Nerlplanner:
 
 #### 1.4.1 Client 
 The client entity is a communication layer that hosts multiple workers (from 1.1).  
-First a client is generated filling the name and port and clicking on add.  
-Then workers can be bound to client as follows:  
+A client is generated filling the name and port and clicking on add.  
+Then workers can be bound to a client as follows:  
 - Select the client from the right pane clients list box.    
 - Click on the left pane load, to load the current client.  
 - Choose available workers from the drop-down list and click on add.   
 - Client's workers will appear in workers list box.  
-  Worker's list is updated by client's workers each time that a client is loaded.  
+  Worker's list is updated by client's workers each time that a client is loaded.
+<p align="center"><img title="nerlplanner_client" width="700" src="https://github.com/leondavi/NErlNet/assets/18975070/44968424-3985-4439-908b-dd67aea7e760"></p>
 
 #### 1.4.2 Source
 Source is an entity that streams data toward the worker for training or prediction, depends on current phase of the Nerlnet cluster.  
@@ -110,6 +111,17 @@ Router is an entity that connects entities together in Nerlnet.
 The router can help user to form communication graphs layouts that influence the path that data flows through until it reaches the worker.  
 Routers collect statistics of messages and batches that are routed.  
 
+#### 1.4.4 Devices
+Device hosts entities. It is the bound between OS resources to entities.  
+Each device should run a single instance of NerlnetApp.  
+NerlnetApp is started using the script ```./NerlnetRun```.  
+A device can be VM, container or a physical machine. 
+Device is an isolated Erlang environment on top OS and a dedicated network interface of IPv4.  
+New device fields should be filled in Nerlplanner: 
+- A valid IPv4 of computer that hosts NerlnetApp should be given.  
+- Name of device.
+- List of entities that are hosted on the device (user should be aware of compute capabilities of the device).  
+<p align="center"><img title="nerlplanner_device" width="300" src="https://github.com/leondavi/NErlNet/assets/18975070/97d071bd-7573-4805-9353-5ed38cb7bc80"></p>
 
 ## Experiment Flow JSON File
 TODO - update when generating is supported by NP
