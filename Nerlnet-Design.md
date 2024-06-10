@@ -29,9 +29,10 @@ The router communicates with other entities through HTTP protocol.  It is a Co
 Source streams data to its target workers. It is a state machine with two states: Idle and Casting.
 It streams batches in a predefined policy and frequency and batch size (# of samples).
 Policies are:  Broadcast, Round-Robin, Random.
-Source types are:
--CSV
--USB Camera (not implemented yet)
+Source types are:  
+-CSV.  
+-USB Camera (not implemented yet).  
+
 ![image](https://github.com/leondavi/NErlNet/assets/18975070/19fa3f95-e349-4b58-9027-90cd59463f55)
 
 
