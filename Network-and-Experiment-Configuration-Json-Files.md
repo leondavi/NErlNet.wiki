@@ -9,14 +9,16 @@ the training and prediction_test data includes features + labels, while predicti
 ## Configuring NerlNet
 
 There are 3 kinds of files that a Nerlnet experiment demands.  
-```arch_<file name>.json``` defines the network and device architecture.  
-```conn_<file name>.json``` defines the connection mapping between entities.  
-```exp_<file name>.json``` defines the experiment flow / what data is in the experiment.
+```dc_<file name>.json``` Distributed configuration json file, defines the network and device architecture.  
+```conn_<file name>.json``` Connection map json file, defines the connection mapping between entities.  
+```exp_<file name>.json``` Experiment Flow json file, defines experiment phases (train/predict) and how data is spread across sources.
 
-### Architecture Json
+### Distributed Configuration Json
 
-Architecture Json files define the hardware devices that participate Nerlnet experiment.<br>
-An example for such files can be found in path [inputJsonFiles](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles)/[Architecture](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles/Architecture)/[jsonArch2PC2Workers1Source.json](https://github.com/leondavi/NErlNet/blob/master/inputJsonFiles/Architecture/jsonArch2PC2Workers1Source.json)<br>
+Distributed Configuration (DC) files define the hardware devices and entities that are hosted on them.  
+Entities form a Nerlnet cluster.  
+An example for such files can be found in [DistributedConfig](https://github.com/leondavi/NErlNet/tree/master/inputJsonsFiles/DistributedConfig) Directory on repository root folder.
+
 The fields of the Architecture Json file are:
 
 > 1. NerlnetSettings
