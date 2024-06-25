@@ -1,7 +1,11 @@
-Nerlnet is a distributed machine learning platform developed for both research and deployment on real edge hardware devices.​ 
-Nerlnet is highly configurable and a very modular platform, it supports different kinds of communication protocols and has a simple python API for experiment management.​
-"Erlang":https://www.erlang.org/ is the core of the distributed system of Nerlnet. The network of Nerlnet is based on "Cowboy":https://github.com/ninenines/cowboy and it is based on common network modules: Servers, Routers and Clients. Clients can host sources that generate data in the network, and workers that execute neural networks implemented in C++, such as "cppSANN":https://github.com/leondavi/cppSANN, under IoT hardware constraints.
+Nerlnet is a distributed machine learning framework for research and deployment of distributed machine learning clusters on IoT devices.​ 
+It is highly configurable and allows user to control software entities and allocate them across devices. The management is through a convenient python API that communicates with Nerlnet cluster.  
 
+Nerlnet is based on the following open-source repositories and projects:
+- "Erlang":https://www.erlang.org/: programming language that implements the distributed system backbone of Nerlnet.
+- "Cowboy":https://github.com/ninenines/cowboy: an Erlang HTTP server. 
+- "OpenNN":https://github.com/Artelnics/opennn, Neural network library, implemented in C++.
+- "nifpp":https://github.com/goertzenator/nifpp, C++11 Wrapper for Erlang NIF API.
 
 **Nerlnet architecture**:
 
