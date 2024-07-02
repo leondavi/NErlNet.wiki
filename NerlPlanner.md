@@ -129,7 +129,7 @@ In this section, you will find two buttons: Generate Communication Map, Generate
 
 <p align="center">
 <img src= "https://github.com/leondavi/NErlNet/assets/79912542/e53bc07b-cc02-48a2-acca-9d812883f2ff"
-width="200" title="Phase section">
+width="100" title="Phase section">
 </p> 
 
 
