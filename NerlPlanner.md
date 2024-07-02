@@ -127,7 +127,10 @@ New device fields should be filled in Nerlplanner:
 In this step experiments and communication maps are added through the section of "Graph and Experiment".
 In this section, you will find two buttons: Generate Communication Map, Generate Experiment Flow.
 
-![image](https://github.com/leondavi/NErlNet/assets/79912542/e53bc07b-cc02-48a2-acca-9d812883f2ff)
+<p align="center">
+<img src= "https://github.com/leondavi/NErlNet/assets/79912542/e53bc07b-cc02-48a2-acca-9d812883f2ff"
+width="500" title="Phase section">
+</p> 
 
 
 #### 1.5.1 Experiment Flow JSON File
@@ -137,7 +140,10 @@ The Experiment Flow JSON File (exp_<name>.json) manages the entire process of co
 
 This is figure of the "Generate Experiment Flow Json File" window in Nerlplanner:
 
-![image](https://github.com/leondavi/NErlNet/assets/79912542/64fa36dd-bbce-40f9-91ab-982fa79535e4)
+<p align="center">
+<img src= "https://github.com/leondavi/NErlNet/assets/79912542/64fa36dd-bbce-40f9-91ab-982fa79535e4"
+width="500" title="Phase section">
+</p> 
 
 
 ##### 1.5.1.1 Dataset Settings
@@ -159,7 +165,7 @@ These list boxes provide an organized view of experiment phases and their associ
 This is figure of the "Phase" section in Nerlpanner: 
 <p align="center">
 <img src= "https://github.com/leondavi/NErlNet/assets/79912542/c4b5191a-ea4a-46f0-a233-459b9d708f04" 
-width="500" title="NerlNet">
+width="500" title="Phase section">
 </p> 
 
 
@@ -178,5 +184,11 @@ one source piece is generated for each source entity.
 - Load Json: Load a previously saved experiment flow configuration json.
 - Select Json File Output Dierctory.
 - Name of experiment flow json file. 
+
+<p align="center">
+<img src= "https://github.com/leondavi/NErlNet/assets/79912542/6d853ea2-78f4-43eb-b228-02a5828c4a27"
+width="500" title="Phase section">
+</p> 
+
 
 Noa and Ohad - TODO continue the explanations as I did about fields (each one of them).
