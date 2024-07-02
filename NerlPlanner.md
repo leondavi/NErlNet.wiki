@@ -157,8 +157,10 @@ In this section, there is a pane featuring three list boxes:
 These list boxes provide an organized view of experiment phases and their associated data sources.
 
 This is figure of the "Phase" section in Nerlpanner: 
-
-![image](https://github.com/leondavi/NErlNet/assets/79912542/c4b5191a-ea4a-46f0-a233-459b9d708f04)
+<p align="center">
+<img src= "https://github.com/leondavi/NErlNet/assets/79912542/c4b5191a-ea4a-46f0-a233-459b9d708f04" 
+width="500" title="NerlNet">
+</p> 
 
 
 In the subsection "Add Experiment Phase". 
