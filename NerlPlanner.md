@@ -123,10 +123,54 @@ New device fields should be filled in Nerlplanner:
 - List of entities that are hosted on the device (user should be aware of compute capabilities of the device).  
 <p align="center"><img title="nerlplanner_device" width="300" src="https://github.com/leondavi/NErlNet/assets/18975070/97d071bd-7573-4805-9353-5ed38cb7bc80"></p>
 
-## Experiment Flow JSON File
-TODO - update when generating is supported by NP
-## Communication Map Json File
-TODO - update when generating is supported by NP  
+### 1.5 Graph and Experiment
+In this step experiments and communication maps are added through the section of "Graph and Experiment".
+In this section, you will find two buttons: Generate Communication Map, Generate Experiment Flow.
+![image](https://github.com/leondavi/NErlNet/assets/79912542/e53bc07b-cc02-48a2-acca-9d812883f2ff)
 
+
+#### 1.5.1 Experiment Flow JSON File
+The Experiment Flow JSON File (exp_<name>.json) manages the entire process of conducting experiments using Nerlnet. It defines data to sensors, and the components that are part of the experiment (Training/Prediction).
+
+- Click on Generate Experiment Flow button to generate an Experiment Flow JSON file.
+
+This is figure of the "Generate Experiment Flow Json File" window in Nerlplanner:
+![image](https://github.com/leondavi/NErlNet/assets/79912542/64fa36dd-bbce-40f9-91ab-982fa79535e4)
+
+##### 1.5.1.1 Dataset Settings
+In this step dataset settings are defined through the section of "Dataset Settings"
+
+- Select the CSV file path by clicking on the Browse button.
+- Complete dataset settings to specify the number of labels, features, and header names.
+
+##### 1.5.1.2 Phase
+In this step Phases are added through the section of "Phase".
+In this section, there is a pane featuring three list boxes:
+
+- Experiment Phases: Displays all the phases of the experiment.
+- Source Pieces per Phase: Shows a list of source pieces hosted within each phase.
+- All Source Pieces: Lists all available source pieces across the experiment.
+
+These list boxes provide an organized view of experiment phases and their associated data sources.
+
+This is figure of the "Phase" section in Nerlpanner: 
+![image](https://github.com/leondavi/NErlNet/assets/79912542/c4b5191a-ea4a-46f0-a233-459b9d708f04)
+
+
+In the subsection "Add Experiment Phase". 
+An experiment phase is generated filling the experiment phase name and expermient phase type and clicking on add. 
+- To select an existing experiment phase, choose one from the 'Experiments phases' pane list box, then click 'Select' in the "Add Experiment Phase" subsection.
+- To connect a source piece with an experiment phase, choose a source piece from 'All Source Pieces' pane list box and click the "Add Source Piece" button.
+
+In the subsection "Source Piece".
+A source piece is an object that references a range within a dataset CSV.
+one source piece is generated for each source entity.
+- To create a source piece, enter the source piece name, starting sample, number of batches, and select the list of workers associated with the source piece, then click 'Add'.
+- To select an existing source piece, choose one from the 'All Source Pieces' pane list box, then click 'Select' in the source piece subsection.
+
+##### 1.5.1.3 File
+- Load Json: Load a previously saved experiment flow configuration json.
+- Select Json File Output Dierctory.
+- Name of experiment flow json file. 
 
 Noa and Ohad - TODO continue the explanations as I did about fields (each one of them).
