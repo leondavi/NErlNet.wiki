@@ -126,6 +126,7 @@ New device fields should be filled in Nerlplanner:
 ### 1.5 Graph and Experiment
 In this step experiments and communication maps are added through the section of "Graph and Experiment".
 In this section, you will find two buttons: Generate Communication Map, Generate Experiment Flow.
+
 ![image](https://github.com/leondavi/NErlNet/assets/79912542/e53bc07b-cc02-48a2-acca-9d812883f2ff)
 
 
@@ -135,7 +136,9 @@ The Experiment Flow JSON File (exp_<name>.json) manages the entire process of co
 - Click on Generate Experiment Flow button to generate an Experiment Flow JSON file.
 
 This is figure of the "Generate Experiment Flow Json File" window in Nerlplanner:
+
 ![image](https://github.com/leondavi/NErlNet/assets/79912542/64fa36dd-bbce-40f9-91ab-982fa79535e4)
+
 
 ##### 1.5.1.1 Dataset Settings
 In this step dataset settings are defined through the section of "Dataset Settings"
@@ -154,6 +157,7 @@ In this section, there is a pane featuring three list boxes:
 These list boxes provide an organized view of experiment phases and their associated data sources.
 
 This is figure of the "Phase" section in Nerlpanner: 
+
 ![image](https://github.com/leondavi/NErlNet/assets/79912542/c4b5191a-ea4a-46f0-a233-459b9d708f04)
 
 
