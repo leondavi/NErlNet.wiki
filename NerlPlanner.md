@@ -129,7 +129,7 @@ In this section, you will find two buttons: Generate Communication Map, Generate
 
 <p align="center">
 <img src= "https://github.com/leondavi/NErlNet/assets/79912542/e53bc07b-cc02-48a2-acca-9d812883f2ff"
-width="500" title="Phase section">
+width="200" title="Phase section">
 </p> 
 
 
@@ -142,7 +142,7 @@ This is figure of the "Generate Experiment Flow Json File" window in Nerlplanner
 
 <p align="center">
 <img src= "https://github.com/leondavi/NErlNet/assets/79912542/64fa36dd-bbce-40f9-91ab-982fa79535e4"
-width="500" title="Phase section">
+width="500" title="Generate Experiment Flow Json File">
 </p> 
 
 
@@ -187,7 +187,7 @@ one source piece is generated for each source entity.
 
 <p align="center">
 <img src= "https://github.com/leondavi/NErlNet/assets/79912542/6d853ea2-78f4-43eb-b228-02a5828c4a27"
-width="500" title="Phase section">
+width="500" title="File section">
 </p> 
 
 
