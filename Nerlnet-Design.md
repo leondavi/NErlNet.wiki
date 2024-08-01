@@ -45,10 +45,12 @@ Its state machine syncs workers jobs in each phase and  validates that workers
 
 
 ### Workers State Machine:  
-Worker is an entity in Nerlnet that manages the ML model on the edge.  
+Worker is an entity in Nerlnet that manages the ML model on the edge. 
 The worker has NIF functions that bridges Erlang with Cpp libraries for efficient NN implementation.  
 The worker behaving as a state machine with 4 states: Init -> Idle <-> Train <-> Idle <-> Predict.  
 The communication of worker with other entities and vice versa is managed by its host client. 
+Train/Predict states execute learning/prediction computation and return results to FSM on wait state.   
+During wait (train or predict) states new messages are rejected.
 ![image](https://github.com/leondavi/NErlNet/assets/18975070/298070fb-5c46-4103-b6b6-e6355eaf261c)
 
 #### Controller Function
