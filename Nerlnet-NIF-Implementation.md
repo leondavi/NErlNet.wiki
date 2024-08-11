@@ -70,13 +70,33 @@ They are not used in this simple example, hence they are all set to NULL.
 ## Nerlnet NIF Components
 
 ### NerlLayer
-TODO
+The NerlLayer is a Component in NerlNif, it's to allow us abstraction in our libraries.
+NerlLayer represent Layer in NN
+It's not connected to opennn and have variables of NerlLayer,
+    next_layer, prev_layer-previous and next layers in the NN
+    layers_dims-dimensions
+    layer_type-type of layer
+    layer_functionality- functionality of layer
+there are also 2 classes who inherited from NerlLayer (NerlLayerCnn and NerlLayerPooling)
+in those layers, we add variables on NerlLayer.
+In NerlLayer we also define the size in vector, it's in vector to allow us to use layers with multiple dimensions
+in NerlLayerCnn we add kernel, padding, stride, type
+in NerlLayerPooling we add padding, stride.
 
 ### NerlWorker
-TODO
+The NerlWorker is a Component in NerlNif, it's to allow us abstraction in our libraries.
+NerlWorker represent worker in NN
+It's not connected to opennn and have variables of NerlWorker,
+such as model_type, model_args, distributed_system_type, learning_rate, epochs, optimizer_type, loss_method
+Also, NerlWorker parse the input string of the sizes of the layers (effective for more complex layers such as CNN)
 
 ### NerlWorkerOpenNN
-TODO
+The NerlWorkerOpenNN is a Component in NerlNif, it’s main focus if to get the data from NerlWorker and create opennn model with the right parameters.
+In NerlWorkerOpenNN there is translation between the data to the opennn objects and build the network.
+For example, if layer type 3 means perceptron, in NerlWorkerOpenNN the “3” will become an actual perceptron layer.
+The model is built as linked list of layers, when the parameters of the actual model (such as epochs and loss function) also defined in the network (parameters from NerlWorker)
+
+
 
 ### Bridge Controller
 TODO
