@@ -84,19 +84,15 @@ in NerlLayerCnn we add kernel, padding, stride, type
 in NerlLayerPooling we add padding, stride.
 
 ### NerlWorker
-The NerlWorker is a Component in NerlNif, it's to allow us abstraction in our libraries.
-NerlWorker represent worker in NN
-It's not connected to opennn and have variables of NerlWorker,
-such as model_type, model_args, distributed_system_type, learning_rate, epochs, optimizer_type, loss_method
-Also, NerlWorker parse the input string of the sizes of the layers (effective for more complex layers such as CNN)
+The NerlWorker class, defines set of APIs between NIF and Erlang and between NIF and NN Cpp libraries. It represents an edge worker of Nerlnet.
+Arguments to generate a Nerlworker inherited class are:
+model_type, model_args, distributed_system_type, learning_rate, epochs, optimizer_type, loss_method.
+
+NerlWorker also responsible for parsing the input strings and deal with complex layers of higher dimensions such as convolutional layers.
 
 ### NerlWorkerOpenNN
-The NerlWorkerOpenNN is a Component in NerlNif, it’s main focus if to get the data from NerlWorker and create opennn model with the right parameters.
-In NerlWorkerOpenNN there is translation between the data to the opennn objects and build the network.
-For example, if layer type 3 means perceptron, in NerlWorkerOpenNN the “3” will become an actual perceptron layer.
-The model is built as linked list of layers, when the parameters of the actual model (such as epochs and loss function) also defined in the network (parameters from NerlWorker)
-
-
+The NerlWorkerOpenNN class inherits from Nerlworker and implement the support of NN infra based on OpenNN.
+NerlWorkerOpenNN has translations methods that encode model parameters to OpenNN enums and convert nerltensor to Eigen tensor to represent dataset and other objects of OpenNN.
 
 ### Bridge Controller
 TODO
