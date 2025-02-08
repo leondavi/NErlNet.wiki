@@ -13,57 +13,84 @@ There are 3 kinds of files that a Nerlnet experiment demands.
 ```conn_<file name>.json``` Connection map json file, defines the connection mapping between entities.  
 ```exp_<file name>.json``` Experiment Flow json file, defines experiment phases (train/predict) and how data is spread across sources.
 
-### Distributed Configuration Json
+## Distributed Configuration Json
 
 Distributed Configuration (DC) files define the hardware devices and entities that are hosted on them.  
 Entities form a Nerlnet cluster.  
 An example for such files can be found in [DistributedConfig](https://github.com/leondavi/NErlNet/tree/master/inputJsonsFiles/DistributedConfig) Directory on repository root folder.
 
-The fields of the Architecture Json file are:
+To fill out a distributed configuration file (dc) for NErlNet, it's helpful to break down the structure and purpose of each section.
 
-> 1. NerlnetSettings
->> 1. frequency - defines the frequency that sensors stream data to Nerlnet network.
->> 2. batchSize - The number of samples that a sensor send in a single packet. 
-> 2. devices - a list of devices
->> 1. host - device ip address or DNS name. 
->> 2. entities - A string list of comma separated names of entities that are hosted by the host (e.g. "c1,r1,s1"). 
->>> Options for entities are: mainServer, clients (by their names e.g., "c1") and sources (by their names, e.g., "s1")
-> 3. serverAPI - A single apiServer that communicates with the mainServer
->> 1. host - IP of serverAPI (Deprecated)
->> 2. port - port number 
->> 3. args - ? 
-> 4. mainServer - The main server of Nerlnet 
->> 1. port - port number
->> 2. args - ? 
-> 5. workers - List of workers [{\<w1\>},{\<w2\>},...]
->> 1. name - the name of the worker, e.g. "w1"
->> 2. modelId - Deprecated
->> 3. modelType - Neural Network model type: CustomNN, Classification etc.***
->> 4. Scaling Method - select scaling method of the input layer*** 
->> 5. layerTypesList - Define the type of each layer*** 
->> 6. layerSizes - Define the size of each layer
->> 7. FederatedMode - ? 
->> 8. countLimit - ?
->> 9. lossMethod - Define the loss method*** 
->> 10. learningRate - Define the optimizer learning rate
->> 11. optimizer - Select which optimizer should be used***
->> 12. features - ? 
->> 13. labels - ?
->>> *** Enums of openNN fields can be found in: [src_cpp](https://github.com/leondavi/NErlNet/tree/master/src_cpp)/[opennnBridge](https://github.com/leondavi/NErlNet/tree/master/src_cpp/opennnBridge)/[definitionsNN.h](https://github.com/leondavi/NErlNet/blob/master/src_cpp/opennnBridge/definitionsNN.h)
-> 6. clients - define the client, a layer of communication that hosts workers 
->> 1. name - name of client
->> 2. port - port number
->> 3. workers - a string list of comma separated names of workers, e.g. "w1,w2,w3"
->> 4. federated - ? 
-> 7. sources - List of sources [{\<s1\>},{\<s2\>},...], sources (aka sensors) generates stream of data into Nerlnet Network
->> 1. name - name of source
->> 2. port - port number of source
-> 8. routers - List of routers [{\<r1\>},{\<r2\>},...]
->> 1. name - name of router
->> 2. port - port number of router
+### 1. NErlNet Settings
+This section includes the general settings for the NErlNet system.
+```
+"nerlnetSettings": {
+  "frequency": "50",
+  "batchSize": "20"
+}
+```
+* frequency: The frequency at which the system operates.
+* batchSize: The size of data batches processed.
 
+### 2. Main Server and API Server
+```
+"mainServer": {
+  "port": "8080",
+  "args": ""
+},
+"apiServer": {
+  "port": "8081",
+  "args": ""
+}
+```
+* port: The port on which the server operates.
+* args: Any additional arguments needed for the server.
 
-### ConnectionMap Json
+### 3. Devices
+In NErlNet, "devices" refer to the hardware units or virtual machines that host and run the different entities of the NErlNet cluster. Each device in the network is identified by a unique name and IP address, and it can host one or more entities, such as the main server, API server, clients, routers, and sources.
+```
+"devices": [
+  {"name": "vm1", "ipv4": "10.0.0.6", "entities": "mainServer,apiServer"},
+  {"name": "vm2", "ipv4": "10.0.0.16", "entities": "c1,r1,s1"},
+  {"name": "vm3", "ipv4": "10.0.0.15", "entities": "c2,s2,r2"},
+  {"name": "vm4", "ipv4": "10.0.0.13", "entities": "c3,r3,s3"},
+  {"name": "vm5", "ipv4": "10.0.0.7", "entities": "c4,r4,s4"}
+]
+```
+name: The name of the device (starting with small case letter).
+ipv4: The IP address of the device.
+entities: The components hosted on the device.
+
+### 4. Routers
+```
+"routers": [
+  {"name": "r1", "port": "8090", "policy": "0"},
+  {"name": "r2", "port": "8091", "policy": "0"},
+  {"name": "r3", "port": "8092", "policy": "0"},
+  {"name": "r4", "port": "8093", "policy": "0"}
+]
+```
+* name: The name of the router.
+* port: The port on which the router operates.
+* policy: The routing policy.
+
+### 5. Sources
+```
+"sources": [
+  {"name": "s1", "port": "8086", "frequency": "30", "policy": "0", "epochs": "1", "type": "0"},
+  {"name": "s2", "port": "8087", "frequency": "30", "policy": "0", "epochs": "1", "type": "0"},
+  {"name": "s3", "port": "8088", "frequency": "30", "policy": "0", "epochs": "1", "type": "0"},
+  {"name": "s4", "port": "8089", "frequency": "30", "policy": "0", "epochs": "1", "type": "0"}
+]
+```
+* name: The name of the source.
+* port: The port on which the source operates.
+* frequency: The frequency of data generation.
+* policy: The policy for data generation.
+* epochs: The number of epochs.
+* type: The type of source.
+
+## ConnectionMap Json
  
 The connectionMap Json file defines the graph of Nerlnet Network.
 An example is located in: [inputJsonFiles](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles)/[ConnectionMap](https://github.com/leondavi/NErlNet/tree/master/inputJsonFiles/ConnectionMap)  
