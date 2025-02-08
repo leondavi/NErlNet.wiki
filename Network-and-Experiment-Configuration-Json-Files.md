@@ -86,7 +86,7 @@ entities: The components hosted on the device.
 * name: The name of the source.
 * port: The port on which the source operates.
 * frequency: The frequency of data generation.
-* policy: The policy for data generation.
+* policy: The policy of sending data to workers (Random, Round Robin, Broadcast).
 * epochs: The number of epochs.
 * type: The type of source.
 
