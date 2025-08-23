@@ -27,42 +27,42 @@ A json model can also be imported to this dialog for editing and saved as a new 
   width="500" title="NerlNet">
 </p> 
 
-Layer sizes syntax:
+## 1.1.1 Layer sizes syntax:
 
 CNN Layer definition: \<W\>x\<H\>x\<D\>k\<K\>s\<S\>p\<P\>\<T\>
 
-Should be defined only with CNN layer type code
-W - Width
-H - Height
-D - Depth
-F - Filters
-K - Kernel size <W>x<H>x<D>x<F>
-S - Stride
-P - Padding
-T - Convolution Type (v-valid, s-same)
+Should be defined only with CNN layer type code. 
+W - Width. 
+H - Height. 
+D - Depth. 
+F - Filters. 
+K - Kernel size \<W\>x\<H\>x\<D\>x\<F\>. 
+S - Stride. 
+P - Padding. 
+T - Convolution Type (v-valid, s-same)   
+  
+### Example:  
+128x128k3x3x1x16s2p1 represents a CNN layer  
+input size is 128x128  
+kernel size 3x3x1x16 and stride of 2 with padding 1  
+convolution type is valid.  
 
-Example:
-128x128k3x3x1x16s2p1 represents a CNN layer
-input size is 128x128
-kernel size 3x3x1x16 and stride of 2 with padding 1
-convolution type is valid.
+Pooling:  
+Pooling of single or multiple dimension:  
+\<N\>x\<N\>p\<P\>x\<P\>s\<S\> 
+or 
+\<N\>p\<P\>s\<S\> 
 
-Pooling:
-Pooling of single or multiple dimension:
-\<N\>x\<N\>p\<P\>x\<P\>s\<S\>
-or
-\<N\>p\<P\>s\<S\>
-
-Examples:
-8x8p2x2s1x1 means size of layer is 8x8
-and pooling is by two rows and two columns
-and stride of 1 in each direction
-10p2s1 means pool size of 2 and stride of 1
-
-Scaling:
-\<N\>x\<N\>
-or
-\<N\>
+Examples:  
+8x8p2x2s1x1 means size of layer is 8x8 
+and pooling is by two rows and two columns  
+and stride of 1 in each direction  
+10p2s1 means pool size of 2 and stride of 1  
+  
+Scaling:  
+\<N\>x\<N\>  
+or  
+\<N\>  
 
 #### 1.1.1 File Section:
 * Load json: A worker configuration json to load former network model.
