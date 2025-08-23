@@ -44,7 +44,7 @@ Its state machine syncs workers jobs in each phase and  validates that workers
 ![image](https://github.com/leondavi/NErlNet/assets/18975070/1874c64c-0d78-4883-82a9-a54f033f1441)
 
 
-### Workers State Machine:  
+### Worker State Machine:  
 Worker is an entity in Nerlnet that manages the ML model on the edge. 
 The worker has NIF functions that bridges Erlang with Cpp libraries for efficient NN implementation.  
 The worker behaving as a state machine with 4 states: Init -> Idle <-> Train <-> Idle <-> Predict.  
@@ -54,14 +54,30 @@ During wait (train or predict) states new messages are rejected.
 ![image](https://github.com/leondavi/NErlNet/assets/18975070/298070fb-5c46-4103-b6b6-e6355eaf261c)
 
 #### Controller Function
-TODO
+The worker's behavior can be customized through controller functions (hooks) that are executed at different points in the state machine's lifecycle. These hooks allow for the implementation of custom logic without altering the core worker implementation. Key hooks include:
+-   **`Pre-Idle` / `Post-Idle`**: Executed before and after the worker enters the Idle state.
+-   **`Pre-Train` / `Post-Train`**: Executed before and after the training phase.
+-   **`Pre-Predict` / `Post-Predict`**: Executed before and after the prediction phase.
+
+This allows for flexible and powerful customizations, such as implementing different distributed learning algorithms (e.g., Federated Learning).
+
 #### Streams
-TODO
+Workers process data in streams provided by Sources. The client manages the stream lifecycle:
+-   **`Start Stream`**: The client receives a notification to start a stream and forwards it to the relevant worker.
+-   **`End Stream`**: When a source finishes sending data, it notifies the client, which in turn informs the worker that the stream has ended.
 
 ### OpenNN Bridge (NIF):
-TODO
-Contains:
-NerlNIF.cpp - The NIF itself. Converts Erlang commands to C++. Opens new threads for train/predict functions. Creates new modules and maintains the bridgeController singleton.
-bridgeController.h - Singleton. Maintains all the modules and their MID in a map.
-nifpp.h - External library for that wraps erlang nif with C++ abilities.
-erlModule.erl - Erland side of the NerlNIF. Contains train/predict/create functions calls from the Erlang side.   
+The OpenNN Bridge is a core component of NErlNet that connects the Erlang-based distributed system with the high-performance OpenNN C++ library for neural network operations. This is achieved using Erlang's Native Implemented Functions (NIFs).
+
+The bridge is responsible for:
+-   Translating commands from Erlang to C++.
+-   Managing the lifecycle of neural network models.
+-   Executing training and prediction tasks in separate threads to avoid blocking the Erlang scheduler.
+-   Converting data structures between Erlang and C++.
+
+Key components of the NIF bridge include:
+-   **`NerlNIF.cpp`**: The main NIF file that exposes functions to Erlang and handles the conversion of data types.
+-   **`bridgeController.h`**: A singleton that manages all active ML models (workers).
+-   **`NerlWorker`**: A class that defines the API between the NIF and the underlying C++ ML library.
+-   **`NerlWorkerOpenNN`**: An implementation of `NerlWorker` specifically for the OpenNN library.
+-   **`erlModule.erl`**: The Erlang module that calls the NIF functions.

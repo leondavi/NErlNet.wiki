@@ -95,7 +95,10 @@ The NerlWorkerOpenNN class inherits from Nerlworker and implement the support of
 NerlWorkerOpenNN has translations methods that encode model parameters to OpenNN enums and convert nerltensor to Eigen tensor to represent dataset and other objects of OpenNN.
 
 ### Bridge Controller
-TODO
+The Bridge Controller is a singleton class that acts as a central manager for all the worker modules (ML models) instantiated in the NIF. It maintains a map of all active workers, using a unique module ID (MID) to identify each one. Its responsibilities include:
+-   Creating, destroying, and retrieving worker modules.
+-   Dispatching commands from Erlang to the appropriate worker module.
+-   Ensuring thread-safe access to the worker modules.
 
 
 ## Loading Nerlnet NIF into Erlang Runtime
