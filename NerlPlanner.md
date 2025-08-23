@@ -189,6 +189,3 @@ one source piece is generated for each source entity.
 <img src= "https://github.com/leondavi/NErlNet/assets/79912542/6d853ea2-78f4-43eb-b228-02a5828c4a27"
 width="500" title="File section">
 </p> 
-
-
-Noa and Ohad - TODO continue the explanations as I did about fields (each one of them).
