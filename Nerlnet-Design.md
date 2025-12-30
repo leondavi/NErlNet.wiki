@@ -1,7 +1,7 @@
 ## Components:
 ### Overview 
 Nerlnet is implemented using 3 different languages and 3 main layers as follows:
-<p align="left"> <img src="https://github.com/leondavi/NErlNet/assets/18975070/4d046b07-b0ee-424d-9171-1b2b1f0c16f0" width="750"></p>  
+<p align="left"> <img src="https://github.com/user-attachments/assets/5305e584-14b3-471f-8889-08b6506935cc" width="750"></p>  
 
 ### API Server:
 An API that communicates with Nerlnet main server.  
