@@ -137,9 +137,43 @@ Important behavior:
 
 ---
 
-## 6) `torchBridge` implementation details
+## 6) Relation between `NerlTensor` and `NerlTensorTorch`
 
-### 6.1 `NerlWorkerTorch` initialization
+`NerlTensor` and `NerlTensorTorch` are not two unrelated formats; they are two layers of the same contract:
+
+1. **`NerlTensor` (base, framework-agnostic contract)**  
+     Defined in common headers (`nerltensor.h`) and Erlang-side conventions. It specifies:
+     - canonical tensor envelope shape (3 dims + flattened payload),
+     - type atom families (`float`, `double`, `int32`, `int16`, `uint8`, etc.),
+     - cross-bridge compatibility expectations (same binary transport semantics for OpenNN and Torch paths).
+
+2. **`NerlTensorTorch` (Torch specialization of that contract)**  
+     Implemented by `torchBridge` (`nerltensorTorchDefs.h`, `nifppNerlTensorTorch.h`, `TensorCodec.*`). It adds:
+     - alias `TorchTensor = torch::Tensor`,
+     - mapping from Nerlnet type atoms to `c10::ScalarType`,
+     - concrete decode/encode logic between binary payload and live libtorch tensor.
+
+Practical relation:
+
+- **Same wire format, different in-memory tensor type.**  
+    Over the Erlang boundary, both bridges rely on Nerlnet binary layout. Inside C++, Torch uses `torch::Tensor` while other backends use their native tensor objects.
+
+- **`NerlTensorTorch` includes and extends `NerlTensor` definitions.**  
+    `nerltensorTorchDefs.h` explicitly includes `nerltensor.h`, then layers Torch dtype mapping and Torch-friendly helpers.
+
+- **Conversion boundary is centralized in `TensorCodec`.**  
+    `TensorCodec::decode()` consumes Nerlnet binary + requested dtype and constructs a `torch::Tensor`; `TensorCodec::encode()` performs the inverse and normalizes tensor memory (CPU + contiguous) before serialization.
+
+- **Dimension semantics are preserved end-to-end.**  
+    `nifppNerlTensorTorch.h` reads/writes the first three dimension fields and reconstructs Torch tensor rank/shape from those values, then copies payload bytes accordingly.
+
+In short: `NerlTensor` is the platform ABI; `NerlTensorTorch` is the Torch/libtorch runtime implementation of that ABI.
+
+---
+
+## 7) `torchBridge` implementation details
+
+### 7.1 `NerlWorkerTorch` initialization
 
 When created, the worker:
 
@@ -157,7 +191,7 @@ When created, the worker:
 
 If required metadata/module/optimizer is missing, worker keeps running with fallback behavior (placeholder outputs instead of hard crash).
 
-### 6.2 Training (`train_batch`)
+### 7.2 Training (`train_batch`)
 
 `train_batch()` pipeline:
 
@@ -171,7 +205,7 @@ If required metadata/module/optimizer is missing, worker keeps running with fall
 
 If training cannot proceed (bad layout, missing model/optimizer, forward failure), it logs warning and returns deterministic fallback tensors.
 
-### 6.3 Prediction (`predict_batch`)
+### 7.3 Prediction (`predict_batch`)
 
 `predict_batch()`:
 
@@ -181,7 +215,7 @@ If training cannot proceed (bad layout, missing model/optimizer, forward failure
 
 ---
 
-## 7) Concurrency and lifecycle notes
+## 8) Concurrency and lifecycle notes
 
 - Each train/predict NIF call currently creates a native thread and then joins it before returning `ok` to caller.
 - Actual result is delivered asynchronously via Erlang message from the thread function.
@@ -191,7 +225,7 @@ Operational implication: model state is long-lived across batches for a given `M
 
 ---
 
-## 8) Extending Torch NIF safely
+## 9) Extending Torch NIF safely
 
 When adding new NIFs or worker behavior:
 
@@ -204,7 +238,7 @@ When adding new NIFs or worker behavior:
 
 ---
 
-## 9) Quick troubleshooting checklist
+## 10) Quick troubleshooting checklist
 
 - **NIF not loading**: verify `NERLNET_PATH`, `NERL_BUILD_TYPE`, `NERLTORCH_LIB`, and library existence.
 - **Torch CMake failure**: verify `Torch_DIR` / `TORCH_ROOT` so `find_package(Torch)` can resolve.
