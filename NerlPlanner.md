@@ -1,228 +1,66 @@
-# NerlPlanner
-NerlPlanner is a GUI tool of Nerlnet framework that assists with generating configuration json files required by Nerlnet.  
-To run Nerlplanner execute the script: ```./NerlnetPlanner.sh``` located at repo's main folder.  
-Nerlplanner is currently supported only on Ubuntu machines with Python 3 and Virtualenv installed.  
-There are 3 types of configurations files that configure a Nerlnet distribution ML experiment: 
-## 1. Distributed Configuration JSON File
-Distributed Configuration File (dc_\<name\>.json), describes the layout of a Nerlnet distributed machine learning Cluster. 
-It consists of 
-- Worker models definition (multiple kinds of models are supported),  
-- Devices communication properties (IPv4 and Port)
-- Entities of Nerlnet (Client, Router, Source) and their allocations to devices.
+# NerlPlanner (legacy)
 
-The first step of creating a DC file is generating worker models.
-Using the Nerlplanner worker model generating dialog.  
-<p align="center"><img title="nerlplanner_worker_dialog_button" width="400" src="https://github.com/leondavi/NErlNet/assets/18975070/46091c9c-b49e-47a9-8624-4b78c36d8964"></p>
-Click on create/edit worker .json and this dialog menu will appear.  
-Follow the steps:
-1.1 Worker Model Definition Json File.  
-1.2 Import model to DC file.
+**Summary:** NerlPlanner, the Python GUI that earlier Nerlnet versions used to create configuration files, is **deprecated** and replaced by [NerlDesigner](NerlDesigner), a native desktop app that designs clusters, worker models, connection maps and experiment flows with validation as you edit. This page explains what replaced each old tool, how to move your existing files over, and how to open the classic planner if you still need it for old files.
 
+## What replaced what
 
-### 1.1 Worker Model Definition Json File
-The worker dialog menu assists with generating worker models json files.  
-A json model can also be imported to this dialog for editing and saved as a new model.  
-<p align="center">
-  <img src="https://github.com/leondavi/NErlNet/assets/18975070/c85bb8a4-467c-4d3b-a5a6-947bb16fa0fa" 
-  width="500" title="NerlNet">
-</p> 
+| Old tool | Status | Use instead |
+|---|---|---|
+| NerlPlanner (`./NerlnetPlanner.sh`, Python GUI) | deprecated; the launcher now opens NerlDesigner | [NerlDesigner](NerlDesigner) |
+| The Python NerlDesigner (web UI) | removed | [NerlDesigner](NerlDesigner) (native app, same name) |
+| NerlMonitor | removed | [NerlWorld](NerlWorld) (Execution › Machines & network, Monitor) |
+| OpenNN workers | removed | libtorch or ONNX Runtime workers; legacy OpenNN definitions are converted to libtorch, see [Workers (Generic Worker)](Generic-Worker) |
 
-## 1.1.1 Layer sizes syntax:
+NerlDesigner covers everything NerlPlanner did:
 
-CNN Layer definition: \<W\>x\<H\>x\<D\>k\<K\>s\<S\>p\<P\>\<T\>
+| NerlPlanner feature | Where it is now |
+|---|---|
+| settings, main server and API server, devices, routers, sources, clients, workers | the Cluster inspector and the Configuration page |
+| LAN scanner | device inspector › **Scan the LAN for hosts** |
+| worker dialog, presets | Workers page (libtorch, ONNX Runtime, templates, legacy conversion) |
+| connection map dialog and graph | the Cluster canvas (router links, layouts, DOT/SVG export) |
+| experiment flow dialog | the Experiment page |
+| import and export with prefix detection | File menu and drag-and-drop (prefix and content detection) |
+| Jupyter launcher | the Run page (**Launch JupyterLab**), or `nerlnet jupyter` |
 
-Should be defined only with CNN layer type code. 
-W - Width. 
-H - Height. 
-D - Depth. 
-F - Filters. 
-K - Kernel size \<W\>x\<H\>x\<D\>x\<F\>. 
-S - Stride. 
-P - Padding. 
-T - Convolution Type (v-valid, s-same)   
-  
-### Example:  
-128x128k3x3x1x16s2p1 represents a CNN layer  
-input size is 128x128  
-kernel size 3x3x1x16 and stride of 2 with padding 1  
-convolution type is valid.  
+Files written by NerlDesigner are byte-compatible with NerlPlanner's output (`json.dumps(indent=4)`), and unknown keys are preserved.
 
-Pooling:  
-Pooling of single or multiple dimension:  
-\<N\>x\<N\>p\<P\>x\<P\>s\<S\> 
-or 
-\<N\>p\<P\>s\<S\> 
+## What the old commands do now
 
-Examples:  
-8x8p2x2s1x1 means size of layer is 8x8 
-and pooling is by two rows and two columns  
-and stride of 1 in each direction  
-10p2s1 means pool size of 2 and stride of 1  
-  
-Scaling:  
-\<N\>x\<N\>  
-or  
-\<N\>  
+```bash
+./NerlnetPlanner.sh [files...]     # prints a deprecation note and starts NerlDesigner with the files
+nerlnet planner [files...]         # the same, through the nerlnet command
+./NerlnetPlanner.sh --check        # checks the NerlDesigner prerequisites
+```
 
-#### 1.1.1 File Section:
-* Load json: A worker configuration json to load former network model.
-* Select Json File Output Directory.
-* Name of worker network model json file.  
-#### 1.1.2 Model Definition
-This section is responsible for the definition of model.  
-##### 1.1.2.1 Model type 
-Model type allows user to select between several pre-defined models. A custom neural network is the NN type where user should config all layers of the network. Pre-defined projects add layers before and after hidden layer to achieve the desired functionality (E.g., classification, regression or text prediction network types).
-##### 1.1.2.2 Layer Sizes
-Declare the number of neurons of each layer. Each layer must have a size definition. Sizes of layers are separated by ",".
-There is a simple layer size which is an integer positive value that defines the number of neurons for a 1D dimension layer. In addition, there is a complex layer size string which declares a multi-dimensional layers, E.g., CNN layers.
-Example of a CNN which is a mix of complex and simple layer sizes representation:  
-First layer complex size of CNN: "128x128k3x3s2x2x1p1x1".  
-Second layer size: "4096".  
-Third layer size: "128".  
-Last layer size: "4".  
-The input string to layer sizes should be: "128x128k3x3s2x2x1p1x1,4096,128,4"  
-Example of a simple DNN layer sizes list:  
-32,16,4,2,1.  
-Example of a simple Autoencoder NN list:  
-32,16,4,16,32.  
-#### 1.1.2 Optimizer Definitions
-Parameters of the the optimization process:  
-- Learning Rate (float)
-- Epochs (int)
-- Optimizer Type and Optimizer Args
-- Loss Method
+Everything after `--` is passed to NerlDesigner unchanged.
 
-#### 1.1.3 Distributed System Configurations
-- Infra Type, currently only OpenNN is supported.
-- Distributed System Type: none is independent workers.  
-  Federated architectures can be selected from the list.  
-- Distributed System Token: A token that defines a cluster that consists of workers
-  that communicates with one another. E.g., federated learning: parameter server and workers
-  communicates and token is the handshake between server and its workers.  
-- Distributed System Arguments: Custom arguments to pass for distributed ML cluster depends on system type.  
-  For more details on the different distributed system types and their arguments, see the [Generic Worker](https://github.com/leondavi/NErlNet/wiki/Generic-Worker) page.
+## Migrate your files in five steps
 
-### 1.2 Import model to DC file
-Use the browse button to select the file generated by the worker model definition dialog.  
-Then give the worker a name and click on add.  
-<p align="center"><img title="nerlplanner_worker_dialog_button" width="400" src="https://github.com/leondavi/NErlNet/assets/18975070/46091c9c-b49e-47a9-8624-4b78c36d8964"></p>
-A worker can be duplicated easily by selecting an existing model from the list box of workers.  
-Once a worker is selected click on load, fill a new and unique name fo the worker and click on add.  
-The model graph can be viewed using the "show worker model" button.  
+1. **Open the folder in NerlDesigner:** `nerldesigner path/to/your/jsons` (or drop the folder on the window). A project uses one `dc_`, one `conn_` and one `exp_` file per folder, plus every `worker_` file. Use File › **Import JSON files…** for files kept elsewhere.
+2. **Convert legacy workers.** Workers in the old OpenNN format load with a *legacy* badge on the Workers page. Select one and press **Convert to torch**; the layer sizes, types and activations become a libtorch layer-spec model that you can edit in the layer designer.
+3. **Convert legacy federated settings.** If the project uses the old distributed-system types for federated learning, the Cluster toolbar shows **Convert legacy FL → collaborations**. Press it to get a `collaborations` section, which you edit in the collaboration inspector on the canvas. See [Federated Learning Explained](Federated-Learning-Explained).
+4. **Fix what validation reports.** Open the Validation page (`Cmd+6`, Ctrl on Linux); click each message to jump to the element. Checks cover IP addresses and placeholders, port conflicts, names, links, phases and the CSV file.
+5. **Save** (`Cmd+S`) and press **Run in NerlWorld** to run the experiment.
 
-### 1.3 Default Settings and Special Entities Parameters 
-<p align="center"><img title="nerlplanner_special_entities_and_settings" width="400" src="https://github.com/leondavi/NErlNet/assets/18975070/a12dd05e-92b0-4604-acf0-2c8f24f1d4a8"></p>
-Complete settings and special entities parameters and click on save button of each section.  
-Types: Frequency(int), BatchSize(int), Port(int). 
-The port is of the machine that the special entity is intended to run on.  
-The entity is bound to the machine in the "Devices" section.  
+Also check the dataset path: Nerlnet 1.7 keeps datasets in `~/.cache/nerlnet/data` (`$NERLNET_DATA_DIR`) and accepts `~`, `$NERLNET_DATA_DIR` and paths relative to the experiment file in `csvFilePath`; the old `/tmp/nerlnet/data/...` prefix is still mapped. See [Network and Experiment Configuration JSON Files](Network-and-Experiment-Configuration-Json-Files).
 
-### 1.4 Add Entities
-In this step entities are added through the section of "Entities".  
-In this section there is a right pane of 3 list boxes that accumulate entities by their type.  
-There are 3 types of entities in Nerlnet: Client, Source and Router.  
-This is a figure of the "Entities" section in Nerlplanner:
-<p align="center"><img title="nerlplanner_entities" width="700" src="https://github.com/leondavi/NErlNet/assets/18975070/ee8cb264-a195-4bb4-9bd3-ec2fa5b30142"></p>  
+## Running the classic planner (legacy OpenNN-format files only)
 
-#### 1.4.1 Client 
-The client entity is a communication layer that hosts multiple workers (from 1.1).  
-A client is generated filling the name and port and clicking on add.  
-Then workers can be bound to a client as follows:  
-- Select the client from the right pane clients list box.    
-- Click on the left pane load, to load the current client.  
-- Choose available workers from the drop-down list and click on add.   
-- Client's workers will appear in workers list box.  
-  Worker's list is updated by client's workers each time that a client is loaded.
-<p align="center"><img title="nerlplanner_client" width="700" src="https://github.com/leondavi/NErlNet/assets/18975070/44968424-3985-4439-908b-dd67aea7e760"></p>
+`--classic` still runs the old planner from `src_py/nerlPlanner`. It reads and writes only the legacy OpenNN format; use NerlDesigner for 1.7 files (libtorch and ONNX workers, `train_params`, collaborations, transport settings).
 
-#### 1.4.2 Source
-Source is an entity that streams data toward the worker for training or prediction, depends on current phase of the Nerlnet cluster.  
-Currently, only a CSV source type is supported.  
-Source supports several policies of sending batches to its target workers:  
-- Round Robin: a batch is sent to a worker chosen by RR method. 
-- Random: a batch is sent to a randomly chosen worker. 
-- Casting: a batch is sent to all workers. 
+```bash
+./NerlnetPlanner.sh --classic             # run the classic planner
+./NerlnetPlanner.sh --classic --check     # check graphviz, tkinter and python
+./NerlnetPlanner.sh --classic --reinstall # re-create its virtual environment
+```
 
-#### 1.4.3 Router
-Router is an entity that connects entities together in Nerlnet.  
-The router can help user to form communication graphs layouts that influence the path that data flows through until it reaches the worker.  
-Routers collect statistics of messages and batches that are routed.  
+It needs Graphviz (`dot`) and a Python built with tkinter (the GUI uses FreeSimpleGUI). Its virtual environment lives in `~/.cache/nerlnet/nerlplanner-venv` (change it with `--venv-path <dir>` or `NERLPLANNER_VENV_PATH`).
 
-#### 1.4.4 Devices
-Device hosts entities. It is the bound between OS resources to entities.  
-Each device should run a single instance of NerlnetApp.  
-NerlnetApp is started using the script ```./NerlnetRun```.  
-A device can be VM, container or a physical machine. 
-Device is an isolated Erlang environment on top OS and a dedicated network interface of IPv4.  
-New device fields should be filled in Nerlplanner: 
-- A valid IPv4 of computer that hosts NerlnetApp should be given.  
-- Name of device.
-- List of entities that are hosted on the device (user should be aware of compute capabilities of the device).  
-<p align="center"><img title="nerlplanner_device" width="300" src="https://github.com/leondavi/NErlNet/assets/18975070/97d071bd-7573-4805-9353-5ed38cb7bc80"></p>
+## See also
 
-### 1.5 Graph and Experiment
-In this step experiments and communication maps are added through the section of "Graph and Experiment".
-In this section, you will find two buttons: Generate Communication Map, Generate Experiment Flow.
-
-<p align="center">
-<img src= "https://github.com/leondavi/NErlNet/assets/79912542/e53bc07b-cc02-48a2-acca-9d812883f2ff"
-width="150" title="Phase section">
-</p> 
-
-
-#### 1.5.1 Experiment Flow JSON File
-The Experiment Flow JSON File (exp_<name>.json) manages the entire process of conducting experiments using Nerlnet. It defines data to sensors, and the components that are part of the experiment (Training/Prediction).
-
-- Click on Generate Experiment Flow button to generate an Experiment Flow JSON file.
-
-This is figure of the "Generate Experiment Flow Json File" window in Nerlplanner:
-
-<p align="center">
-<img src= "https://github.com/leondavi/NErlNet/assets/79912542/64fa36dd-bbce-40f9-91ab-982fa79535e4"
-width="500" title="Generate Experiment Flow Json File">
-</p> 
-
-
-##### 1.5.1.1 Dataset Settings
-In this step dataset settings are defined through the section of "Dataset Settings"
-
-- Select the CSV file path by clicking on the Browse button.
-- Complete dataset settings to specify the number of labels, features, and header names.
-
-##### 1.5.1.2 Phase
-In this step Phases are added through the section of "Phase".
-In this section, there is a pane featuring three list boxes:
-
-- Experiment Phases: Displays all the phases of the experiment.
-- Source Pieces per Phase: Shows a list of source pieces hosted within each phase.
-- All Source Pieces: Lists all available source pieces across the experiment.
-
-These list boxes provide an organized view of experiment phases and their associated data sources.
-
-This is figure of the "Phase" section in Nerlpanner: 
-<p align="center">
-<img src= "https://github.com/leondavi/NErlNet/assets/79912542/c4b5191a-ea4a-46f0-a233-459b9d708f04" 
-width="500" title="Phase section">
-</p> 
-
-
-In the subsection "Add Experiment Phase". 
-An experiment phase is generated filling the experiment phase name and expermient phase type and clicking on add. 
-- To select an existing experiment phase, choose one from the 'Experiments phases' pane list box, then click 'Select' in the "Add Experiment Phase" subsection.
-- To connect a source piece with an experiment phase, choose a source piece from 'All Source Pieces' pane list box and click the "Add Source Piece" button.
-
-In the subsection "Source Piece".
-A source piece is an object that references a range within a dataset CSV.
-one source piece is generated for each source entity.
-- To create a source piece, enter the source piece name, starting sample, number of batches, and select the list of workers associated with the source piece, then click 'Add'.
-- To select an existing source piece, choose one from the 'All Source Pieces' pane list box, then click 'Select' in the source piece subsection.
-
-##### 1.5.1.3 File
-- Load Json: Load a previously saved experiment flow configuration json.
-- Select Json File Output Dierctory.
-- Name of experiment flow json file. 
-
-<p align="center">
-<img src= "https://github.com/leondavi/NErlNet/assets/79912542/6d853ea2-78f4-43eb-b228-02a5828c4a27"
-width="500" title="File section">
-</p> 
+- [NerlDesigner](NerlDesigner) — the complete guide to the replacement.
+- [NerlWorld](NerlWorld) — running and monitoring, the replacement for NerlMonitor.
+- [Workers (Generic Worker)](Generic-Worker) — libtorch and ONNX Runtime workers, and legacy conversion.
+- [Installation and Setup](Installation-and-Setup) — installing the desktop apps.
+- [Examples](Examples) — ready-made 1.7 projects to start from instead of old files.
