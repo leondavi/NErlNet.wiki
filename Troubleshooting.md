@@ -1,8 +1,8 @@
 # Troubleshooting
 
-**What you will learn:** how to find out what went wrong and fix the most common problems with installing Nerlnet, starting it on a device, running experiments, the desktop apps, and clusters of several machines. Each entry gives the symptom, the likely cause and the fix.
+Something did not work, and you want to get back to your experiment. This page helps you find out why and fix it. Most problems have a short, boring cause (a port in use, an address that does not match, a missing package), and the tools usually tell you which one. Entries are grouped by when the problem shows up (installing, starting a device, running an experiment, the desktop apps, several machines), and each one follows the same pattern: what you see, what it usually means, and what to try.
 
-## First, three commands
+## Start with three commands
 
 Most problems are found by one of these:
 
@@ -17,26 +17,30 @@ The daemon log lives in `~/.local/state/nerlnet/nerlnet.log` (or `$NERLNET_STATE
 ## Installation
 
 <details>
-<summary><b>The installer stops and prints a <code>sudo apt-get ...</code> (or dnf, pacman, zypper) command</b></summary>
+<summary><b>The installer asks to run a <code>sudo apt-get ...</code> command, or prints one and stops</b></summary>
 
-This is expected: some system packages (compiler, CMake, Erlang, Python) are missing, and Nerlnet never runs `sudo` for you. The installer exits with code 2 and prints the one command that installs them. Run it yourself (or ask your administrator), then run `./NerlnetInstall.sh` again. On macOS, `./NerlnetInstall.sh --system-deps install` installs them with Homebrew without `sudo`.
+This usually means some system packages (compiler, CMake, Erlang, Python) are missing. It is the only step that needs administrator rights.
+
+- In a terminal on Debian or Ubuntu, the installer shows the exact command and runs it only if you answer yes. `sudo` then asks for your password.
+- Without a terminal (CI, `ssh host cmd`), when you answer no, or on Fedora, Arch or openSUSE, it prints the command and exits with code 2. Run the command yourself (or ask your administrator), then run the installer again.
+- On macOS, the installer offers `brew install ...` (no `sudo`). If Homebrew itself is missing, it prints Homebrew's official install command; install Homebrew, then run the installer again.
 
 </details>
 
 <details>
 <summary><b>The installer refuses to run as root or with <code>sudo</code></b></summary>
 
-Running it as root would put files owned by root into your home directory. Run `./NerlnetInstall.sh` as your normal user. Inside a container root is allowed; elsewhere `--allow-root` overrides the check (not recommended).
+That is on purpose: running it as root would put files owned by root into your home directory. Run `./NerlnetInstall.sh` (or the one-line install) as your normal user. Inside a container root is allowed; elsewhere `--allow-root` overrides the check (not recommended).
 
 </details>
 
 <details>
-<summary><b>Erlang/OTP is too old</b> (Ubuntu 22.04 ships OTP 24)</summary>
+<summary><b>"Erlang/OTP is too old"</b> (Ubuntu 22.04 ships OTP 24)</summary>
 
-Nerlnet needs OTP 25 or newer; 28 is recommended. Without touching system directories:
+Nerlnet needs OTP 25 or newer; 28 is recommended. Ubuntu 24.04 and Debian 12 are recent enough. On older releases the guided setup explains this and offers two ways out, neither touching system directories:
 
-- `./NerlnetInstall.sh --erlang-from-source` builds OTP into `~/.local/lib/nerlnet/tools` (it lists the extra build packages it needs, such as `libncurses-dev libssl-dev` on Debian and Ubuntu), or
-- install a newer Erlang from your distribution's backports or a third-party repository, then re-run the installer.
+- build OTP from source into `~/.local/lib/nerlnet/tools` (`./NerlnetInstall.sh --erlang-from-source`; it lists the extra build packages it needs, such as `libncurses-dev libssl-dev`), or
+- install a newer Erlang from your distribution's backports or a third-party repository (the installer prints the commands), then re-run the installer.
 
 </details>
 
@@ -48,9 +52,18 @@ The Erlang development headers are missing. Debian and Ubuntu: `erlang-dev`; Fed
 </details>
 
 <details>
+<summary><b>The installer recommends CPU builds although you have a GPU</b></summary>
+
+- **NVIDIA:** the recommendation follows the CUDA version your *driver* supports (`nvidia-smi`). A driver older than CUDA 11.8 gets CPU builds with a hint to update the driver. ONNX Runtime CUDA additionally needs the CUDA 12 runtime and cuDNN 9 libraries installed.
+- **Apple Silicon:** if your terminal runs under Rosetta, the installer sees an Intel Mac and warns you. Open a native terminal (`uname -m` should print `arm64`) and run it again.
+- You can always override the choice: `--torch cu124`, `--onnx cuda12`, or **Customize** in the menu. `./NerlnetInstall.sh --print-detection` shows what was detected.
+
+</details>
+
+<details>
 <summary><b>libtorch architecture or ABI mismatch</b></summary>
 
-- **macOS:** the libtorch architecture must match the machine. On Apple Silicon, a Terminal running under Rosetta reports `x86_64` (check with `uname -m`); open a native terminal and reinstall.
+- **macOS:** the libtorch architecture must match the machine. On Apple Silicon, a terminal running under Rosetta reports `x86_64` (check with `uname -m`); open a native terminal and reinstall.
 - **Linux:** Nerlnet uses the `cxx11-abi` libtorch builds. A libtorch you adopt with `--torch-root` must be a cxx11-ABI build of the same major version as the Python `torch` you use to export models.
 - **CUDA builds** also need a matching NVIDIA driver.
 - `nerlnet doctor` shows the detected libtorch version and variant and any libraries that cannot be resolved.
@@ -60,7 +73,14 @@ The Erlang development headers are missing. Debian and Ubuntu: `erlang-dev`; Fed
 <details>
 <summary><b>A download fails or a checksum does not match</b></summary>
 
-Downloads are verified against pinned SHA-256 checksums, and a corrupted archive is deleted. Run the installer again; interrupted downloads resume. Without network access, `--offline` installs from archives already in the download cache under `~/.cache/nerlnet` (`--keep-downloads` keeps them there), and `--torch-root` or `--onnx-root` adopt a libtorch or ONNX Runtime you already have.
+Downloads are verified against pinned SHA-256 checksums, and a corrupted archive is deleted. Run the installer again; finished steps are skipped. Without network access, `--offline` installs from archives already in the download cache under `~/.cache/nerlnet` (`--keep-downloads` keeps them there), and `--torch-root` or `--onnx-root` adopt a libtorch or ONNX Runtime you already have.
+
+</details>
+
+<details>
+<summary><b><code>./NerlnetBuild.sh: No such file or directory</code></b></summary>
+
+The build script was merged into the installer in 1.7.2. Use `nerlnet build` or `./NerlnetInstall.sh build` with the same options (`--infra`, `-j`, `--rebuild`, `--clean`, ...).
 
 </details>
 
@@ -86,7 +106,7 @@ NerlDesigner and NerlWorld are built only when a Rust toolchain (`cargo`) is fou
 </details>
 
 <details>
-<summary><b>Disk space</b></summary>
+<summary><b>The disk is filling up</b></summary>
 
 `nerlnet prune` shows what can be freed: unused libtorch and ONNX Runtime versions (`--unused-deps`), the Rust build cache of several GB (`--rust-target`) and cached archives (`--downloads`).
 
@@ -97,10 +117,11 @@ NerlDesigner and NerlWorld are built only when a Rust toolchain (`cargo`) is fou
 <details>
 <summary><b>"Could not find this device in the distributed config"</b></summary>
 
-None of this machine's IPv4 addresses matched a device in the `dc_*.json` file. Start Nerlnet with `--device-ip <its IPv4>` (or `127.0.0.1` for single-machine experiments):
+This usually means none of this machine's IPv4 addresses matches a device in the `dc_*.json` file. Start Nerlnet with the address the file uses:
 
 ```bash
-nerlnet run daemon restart --device-ip 127.0.0.1
+nerlnet run daemon restart --device-ip 127.0.0.1      # single-machine experiments
+nerlnet run daemon restart --device-ip 192.168.1.20   # this machine's address in the DC file
 ```
 
 or add your network prefix (for example `192.168.`) to `config/subnets.nerlconfig`. The error lists the local addresses that were tried. The address must belong to this machine (or be `127.0.0.1`).
@@ -110,7 +131,7 @@ or add your network prefix (for example `192.168.`) to `config/subnets.nerlconfi
 <details>
 <summary><b>"port 8484 (Nerlnet initiator) is already in use"</b></summary>
 
-Nerlnet is probably already running. Check with `nerlnet run daemon status`, and stop it with `nerlnet run daemon stop`. If an old Erlang VM was left behind, `nerlnet run daemon start --beam-kill` kills your stale `beam.smp` processes before starting.
+Nerlnet is probably already running on this machine. Check with `nerlnet run daemon status` and stop it with `nerlnet run daemon stop`. If an old Erlang VM was left behind, `nerlnet run daemon start --beam-kill` kills your stale `beam.smp` processes before starting. Since 1.7.2 only a *listening* socket counts as "in use", so you can start again right after a previous node stopped.
 
 </details>
 
@@ -124,7 +145,7 @@ Every entity in the distributed config listens on its own port, which must be fr
 <details>
 <summary><b><code>daemon start</code> times out</b></summary>
 
-Every start first builds the Erlang release (`rebar3 release`), which takes longest the first time. Follow the log with `nerlnet run daemon logs -f` to see where it stops. `--timeout <seconds>` (default 90) waits longer. If the native libraries are missing, run `nerlnet doctor` and rebuild (see [Installation and Setup](Installation-and-Setup#building-nerlnet)).
+Every start first builds the Erlang release, which takes longest the first time. Follow the log with `nerlnet run daemon logs -f` to see where it stops, and give it more time with `--timeout <seconds>` (default 90). If the native libraries are missing, run `nerlnet doctor` and then `nerlnet build`.
 
 </details>
 
@@ -138,9 +159,33 @@ The runtime directory (or a directory below it) is writable by group or others, 
 ## Running experiments
 
 <details>
-<summary><b>The second experiment fails or behaves strangely</b></summary>
+<summary><b>The second experiment fails, or you are asked to restart between runs</b></summary>
 
-In 1.7.1, Nerlnet runs one experiment per start: restart it between experiments with `nerlnet run daemon restart` (add the same `--device-ip` you started with). **New in 1.7.2:** new JSONs redeploy the cluster, so several experiments per start are supported; call `api.end_session()` between runs, or `api.set_auto_end_session(True)` once, to tidy up every device.
+Since 1.7.2 a running Nerlnet accepts one experiment after another: each deployment is a session, and new JSONs end the previous session and redeploy. If the second run still misbehaves:
+
+- Check that every device runs 1.7.2 (`nerlnet discover` shows the versions). A 1.7.1 device still needs `nerlnet run daemon restart` between experiments.
+- End the previous session cleanly before the next one: in NerlWorld, **End session** on the Cluster step (it is done for you after each run by default); from Python, `api.end_session()`, or `api.set_auto_end_session(True)` once.
+- As a last resort, `nerlnet run daemon restart` (with the same `--device-ip` you started with) always gives a fresh start.
+
+</details>
+
+<details>
+<summary><b><code>end_session()</code> reports <code>mismatch</code> for a device</b></summary>
+
+Another session runs on that device, started by someone else or by an earlier notebook. Nerlnet leaves it running on purpose, so you do not end someone else's experiment by mistake. If you know it is yours (for example a notebook that crashed), end it anyway with `api.end_session(session_id=None)`. `api.device_sessions()` shows what runs where. A result of `unsupported` means the device runs a release older than 1.7.2.
+
+</details>
+
+<details>
+<summary><b>A phase starts but never finishes</b></summary>
+
+Usually one entity is still waiting for something. Common causes:
+
+- *A worker's backend is too slow for the source's frequency.* The statistics show `nif_timeouts` and `batches_dropped_degraded` for that worker. Lower the source `frequency`, use a smaller model or batch, or give the worker a faster device.
+- *A message is stuck behind a broken link.* `nerlnet run daemon logs` on the devices shows connection failures; NerlWorld's network map shows the link as down. Fix the link, or use router failover with the frame wire.
+- *Casting was refused.* The main server's log says `There are Sources and Clients that are still waiting!` with their names: an earlier step (loading data or the phase update) did not complete on those entities.
+
+[State Machines](State-Machines) shows what each entity waits for in each state, which makes the log much easier to read.
 
 </details>
 
@@ -163,16 +208,23 @@ PYTHONPATH=src_py/apiServer:src_py:src_py/nerlPlanner ~/.local/lib/nerlnet/venv/
 </details>
 
 <details>
-<summary><b>Validation errors before deployment</b></summary>
+<summary><b><code>NerlnetConfigError</code> or validation errors before deployment</b></summary>
 
-NerlDesigner validates every file as you edit. **New in 1.7.2:** the Python API also validates the distributed config and connection map in `initialization()` (and `ApiServer.validate_jsons()`), with the same messages as the Erlang side. Read the message: it names the entity, router or key at fault. Opening the files in [NerlDesigner](NerlDesigner) and using its **Validation** page is usually the fastest way to fix them; click an issue to jump to it.
+Nerlnet checks the distributed config and the connection map before deploying: `initialization()` in the Python API (and `ApiServer.validate_jsons()`) runs the same checks as the main server, including router policies and image tiles. The message names the entity, router or key at fault, for example `no route from source_1 to client_3`. Opening the files in [NerlDesigner](NerlDesigner) is usually the fastest fix: its **Validation** page lists every issue, a click jumps to it, and many come with a one-click fix. For routing messages, see [Router Policies](Router-Policies#validating-a-configuration); for tiles, [Image Tiles and Fusion](Image-Tiles-and-Fusion).
 
 </details>
 
 <details>
 <summary><b>Loss does not decrease, or accuracy stays at chance level</b></summary>
 
-Check the basics first: the number of features and labels in the experiment flow match the CSV, the label columns are one-hot and come after the features, the model's input and output sizes match, and the phase row ranges point at the rows you expect. The [Quick Start](Quick-Start) example is a known-good reference to compare with.
+Check the basics first: the number of features and labels in the experiment flow match the CSV, the label columns are one-hot and come after the features, the model's input and output sizes match, and the phase row ranges point at the rows you expect. For image models, check that the pixels are in CHW order and that `input_tensor_shape` matches the image (or the tile). The [Quick Start](Quick-Start) example is a known-good reference to compare with.
+
+</details>
+
+<details>
+<summary><b>Accuracy differs from what an older release reported</b></summary>
+
+Since 1.7.2, accuracy is the share of correctly classified samples, the same as scikit-learn's `accuracy_score`. Earlier releases averaged the one-vs-rest accuracies of the classes, which gives a higher number. Prediction rows whose labels are all zeros are no longer counted as class 0, and all-NaN predictions count as wrong. See [Statistics and Results](Statistics-and-Results).
 
 </details>
 
@@ -192,21 +244,49 @@ The tools list the `dc_*.json`, `conn_*.json` and `exp_*.json` files found under
 
 </details>
 
+<details>
+<summary><b>The NerlWorld network map shows no traffic on router links</b></summary>
+
+Per-link and router counters arrive with the communication statistics the main server reports. Check that every device runs 1.7.2, and remember that `route.*` counters are kept only on routers with policy 1 (ECMP) or with `nerlnetSettings.routing.routeStats` set to true. See [Router Policies](Router-Policies#statistics).
+
+</details>
+
 ## Several machines
 
 <details>
 <summary><b>Devices cannot reach each other</b></summary>
 
-- Every device must run the same Nerlnet version (all 1.7; mixed 1.6 and 1.7 clusters are not supported).
+- Every device must run the same Nerlnet version (all 1.7, ideally the same release; mixed 1.6 and 1.7 clusters are not supported).
 - Each device must be started with its own address (`--device-ip <its IPv4>` or a matching prefix in `config/subnets.nerlconfig`).
-- Firewalls must allow TCP to port 8484 and to every entity port of the distributed config. Opening ports needs administrator rights; the Nerlnet tools never change firewall settings.
+- Firewalls must allow TCP port 8484 and every entity port of the distributed config. Opening ports needs administrator rights; the Nerlnet tools never change firewall settings.
 
 </details>
 
 <details>
-<summary><b><code>nerlnet discover</code> finds nothing</b> (New in 1.7.2)</summary>
+<summary><b><code>nerlnet discover</code> finds nothing, or misses a device</b></summary>
 
-Discovery uses UDP broadcasts on port 8484. Broadcasts do not cross routers, and some Wi-Fi networks drop them. Try `nerlnet discover --sweep` (a TCP sweep of your local network), `nerlnet discover --sweep 10.0.4.0/24` for another subnet, or `nerlnet discover --host <IP>`. On the devices, allow UDP and TCP port 8484 in the firewall (on macOS, allow incoming connections for `beam.smp`). Details: [docs/Discovery.md](https://github.com/leondavi/NErlNet/blob/release/1.7.2/docs/Discovery.md#firewall-notes).
+Discovery asks with a UDP broadcast on port 8484, then sweeps your local /24 network over TCP when nobody answers. If a device is missing, it usually means one of these:
+
+- **The broadcast did not reach it.** Broadcasts do not cross routers, and some Wi-Fi networks (guest or client isolation) drop them. Try `nerlnet discover --sweep` for a TCP sweep, `nerlnet discover --sweep 10.0.4.0/24` for another subnet, or `nerlnet discover --host 192.168.1.30` for one address.
+- **A firewall blocks port 8484.** Allow UDP and TCP port 8484 from your network on the devices. On macOS, allow incoming connections for `beam.smp` (the first start may ask); with "Block all incoming connections" or stealth mode on, only `--sweep` works. On Linux with ufw: `ufw allow from 192.168.1.0/24 to any port 8484 proto udp` (and `proto tcp`).
+- **The request comes from a non-private address** (a VPN or CGNAT range such as `100.64.0.0/10`). Devices answer private addresses only; prefer `--host` or `--sweep`, or start the device with `NERLNET_DISCOVERY_ALLOW=any`.
+- **Discovery is turned off** on the device (`NERLNET_DISCOVERY=off`). `--sweep` still finds it.
+- **The device runs a release before 1.7.2.** A sweep still finds it, marked as legacy.
+
+Details: [docs/Discovery.md](https://github.com/leondavi/NErlNet/blob/master/docs/Discovery.md#firewall-notes).
+
+</details>
+
+<details>
+<summary><b>Which ports must be open?</b></summary>
+
+| Port | Protocol | Used for |
+|---|---|---|
+| 8484 | TCP | each device's control endpoint: deployments, `/status`, sessions, discovery sweeps |
+| 8484 | UDP | discovery requests and replies |
+| every entity port in the DC file | TCP | traffic between the main server, API endpoint, routers, sources and clients |
+
+Keep port 8484 inside your cluster network: whoever can reach it can deploy to and reset the device.
 
 </details>
 
@@ -219,7 +299,7 @@ Discovery uses UDP broadcasts on port 8484. Broadcasts do not cross routers, and
 
 The full installer troubleshooting reference is in [docs/Install.md](https://github.com/leondavi/NErlNet/blob/master/docs/Install.md#troubleshooting).
 
-## See also
+## Next steps
 
 - [Installation and Setup](Installation-and-Setup)
 - [Quick Start](Quick-Start)

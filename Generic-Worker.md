@@ -1,12 +1,19 @@
 # Workers: Models on the Edge
 
-A **worker** is the part of Nerlnet that actually learns. Each worker owns one neural network, runs it on a native backend (**libtorch** or **ONNX Runtime**) and trains or predicts on every batch a source sends it. Workers live inside clients, many workers can share one model definition, and any worker can take part in federated or collaborative learning. This page explains how to define a worker, the training parameters both backends accept, numeric precision on the wire and in the model, and how the generic worker state machine and its controller hooks work. (This page was called "Generic Worker"; the file name is kept so old links still work.)
+You have a model in mind: a small MLP for sensor readings, a CNN for camera frames, maybe a model you already trained in PyTorch. You want Nerlnet to run it on your devices. This page shows you how.
+
+In Nerlnet, the part that learns is called a **worker** (see the [Glossary](Glossary)). Each worker owns one neural network, runs it on a native backend (**libtorch** or **ONNX Runtime**), and trains or predicts on every batch a source sends it.
+
+**One batch, from the worker's point of view.** A batch of 50 rows arrives from `source_1`. The worker splits each row into inputs and labels, reshapes the inputs to the shape your model expects, runs a training step, and sends one loss value back to the main server. Then it waits for the next batch. In a prediction phase it does the same, but sends back its predictions instead of a loss. That is the whole job; everything on this page is about configuring those steps.
+
+Workers live inside clients. Many workers can share one model definition, and any worker can take part in federated or collaborative learning. (This page was called "Generic Worker"; the file name is kept so old links still work.)
 
 **What you will learn**
 
 - How a worker is declared in the DC file
 - How to describe a libtorch model with the layer-spec DSL or a TorchScript file, and which `train_params` exist
 - How to run an ONNX model, on which accelerators, and when ONNX workers can train
+- How image models receive their input
 - How `model_dtype` adapts a model to float16 / bfloat16 / int8 batches
 - How the worker state machine works and how distributed behaviours plug into it
 
@@ -14,11 +21,11 @@ A **worker** is the part of Nerlnet that actually learns. Each worker owns one n
 
 ## Declaring a worker
 
-Three DC sections work together: the client lists its workers, each worker points to a model, and the model is defined once in `model_sha`.
+Three sections of the distributed configuration (DC) work together: the client lists its workers, each worker points to a model, and the model is defined once in `model_sha`.
 
 ```json
-"clients":  [ { "name": "c1", "port": "8083", "workers": "w1,w2" } ],
-"workers":  [ { "name": "w1", "model_sha": "mlp" }, { "name": "w2", "model_sha": "mlp" } ],
+"clients":  [ { "name": "client_1", "port": "8083", "workers": "worker_1,worker_2" } ],
+"workers":  [ { "name": "worker_1", "model_sha": "mlp" }, { "name": "worker_2", "model_sha": "mlp" } ],
 "model_sha": {
   "mlp": {
     "infraType": "torch",
@@ -30,9 +37,11 @@ Three DC sections work together: the client lists its workers, each worker point
 }
 ```
 
-`w1` and `w2` share the definition but each has its own weights. The easiest way to write these entries is the worker designer of [NerlDesigner](NerlDesigner) (layer graph, shape inference, parameter counts). Every key of `model_sha` is listed in [Configuration Files](Network-and-Experiment-Configuration-Json-Files#model_sha).
+`worker_1` and `worker_2` share the definition, but each has its own weights and learns from its own batches. The easiest way to write these entries is the worker designer of [NerlDesigner](NerlDesigner) (layer graph, shape inference, parameter counts). Every key of `model_sha` is listed in [Configuration Files](Network-and-Experiment-Configuration-Json-Files#model_sha).
 
 ## Choosing a backend
+
+If you are not sure, start with libtorch: it trains on every platform and needs no model file. Pick ONNX Runtime when you already have an `.onnx` model, or when a small device only needs to predict.
 
 | | libtorch (`"infraType": "torch"`) | ONNX Runtime (`"infraType": "onnx"`) |
 |---|---|---|
@@ -42,7 +51,7 @@ Three DC sections work together: the client lists its workers, each worker point
 | Federated learning | yes (weights exchange, FedProx) | yes (weights exchange) |
 | Quantized batches | float16, bfloat16, uint8, int8 | float16, bfloat16, uint8, int8 |
 
-libtorch is the primary training backend. Both backends implement the same worker API, so one cluster can mix them (for example libtorch workers train while an ONNX worker on a small device serves predictions). Install the backends you need with `./NerlnetInstall.sh` (it detects your hardware and suggests a variant); see [Installation and Setup](Installation-and-Setup).
+Both backends implement the same worker API, so one cluster can mix them (for example, libtorch workers train while an ONNX worker on a small device serves predictions). The installer detects your hardware and recommends which backends to install (for example libtorch with MPS and ONNX Runtime with CoreML on Apple Silicon); see [Installation and Setup](Installation-and-Setup).
 
 ---
 
@@ -105,7 +114,22 @@ The API endpoint ships the file to every device that hosts a worker using it. Wh
 
 ### train_params
 
-All values are strings in the DC file (JSON numbers and arrays are accepted). Lists use `x` (`1.0x2.0`); `key=value` lists are separated by commas. The most used keys:
+`train_params` are the training settings of a model. What you usually need is a handful:
+
+```json
+"train_params": { "lr": "0.01", "optimizer": "adam", "loss": "nll",
+                  "input_tensor_shape": [50, 5], "labels_shape": [50, 3], "seed": "7", "device": "auto" }
+```
+
+- `lr`, `optimizer`, `loss`: how the model learns, with PyTorch's names.
+- `input_tensor_shape`, `labels_shape`: the shape of one batch's inputs and labels, batch first. Setting them also turns on a shape check when the worker starts, which catches most mistakes early.
+- `seed`: workers with the same seed start from identical weights. Set it when you compare workers or use federated learning.
+- `device`: `auto` picks CUDA, then Apple MPS, then CPU.
+
+All values are strings in the DC file (JSON numbers and arrays are accepted). Lists use `x` (`1.0x2.0`); `key=value` lists are separated by commas.
+
+<details>
+<summary><b>Reference: every libtorch train_params key</b></summary>
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -132,11 +156,25 @@ All values are strings in the DC file (JSON numbers and arrays are accepted). Li
 | `lr_scheduler`, `lr_scheduler_args`, `warmup_steps`, `lr_scheduler_step` | `none` | Learning-rate schedules: `step`, `multistep`, `exponential`, `cosine`, `cosine_warm_restarts`, `onecycle`, `plateau`, `linear_warmup`. |
 | `fl_include_buffers` | `true` | Weights exchange includes buffers such as BatchNorm statistics. |
 | `fl_reset_optimizer` | `false` | Reset the optimizer state when federated weights arrive. |
-| `fedprox_mu` | `0` | FedProx proximal coefficient, set automatically for clients of a `fedprox` collaboration. **New in 1.7.2** (earlier libtorch workers ignored it). |
+| `fedprox_mu` | `0` | FedProx proximal coefficient, set automatically for clients of a `fedprox` collaboration. The proximal term mu x (w - w_global) is applied at every optimizer update, where w_global is the model received at the start of the round. **New in 1.7.2**: earlier libtorch workers ignored it, so FedProx behaved exactly like FedAvg. |
 
 Optimizers and schedules follow PyTorch semantics and are tested step by step against PyTorch reference trajectories. Every optimizer hyper-parameter and schedule formula: [train_params reference](https://github.com/leondavi/NErlNet/blob/master/src_cpp/torchBridge/Readme.md#train_params-reference).
 
+</details>
+
 **Batch layout.** A Nerlnet batch is a matrix with one sample per row, `[inputs | labels]`. Training splits each row at `labels_offset`; prediction accepts rows of inputs only or full rows (the labels are dropped). `cross_entropy` and `nll` accept one-hot rows or class indices. A non-finite loss skips the optimizer step and is reported as a `nan` loss.
+
+**The reported loss.** For each received batch the worker reports one loss value. With the defaults (`batch_size` 0, `epochs` 1) it is the mean loss of the batch; with mini-batches or several local epochs it is the loss of the last mini-batch in the last epoch.
+
+### Image models
+
+Images arrive as ordinary rows: the pixels of one sample in **CHW order** (channel, row, column), then its labels. Set `input_tensor_shape` to `[batch, C, H, W]` and the worker reshapes each row to an image before the forward pass; ONNX Runtime workers do the same (NCHW). A grayscale 28x28 classifier with 10 classes and batches of 50:
+
+```json
+"train_params": { "input_tensor_shape": [50, 1, 28, 28], "labels_shape": [50, 10] }
+```
+
+In a tiled fusion collaboration each member receives only its tile, so its `input_tensor_shape` is the tile size: four 8x8 tiles of a 16x16 image give `[50, 1, 8, 8]`. Validation warns when a member's shape does not match its tile. See [Image Tiles and Fusion](Image-Tiles-and-Fusion).
 
 ---
 
@@ -201,33 +239,29 @@ Integer batches are converted to float and multiplied by `input_scale`. Losses a
 
 ## The generic worker state machine
 
-Both backends run inside the same Erlang state machine, `workerGeneric`. Its distributed behaviour is a pluggable **controller**, so the same worker can be a plain learner, a federated client or server, a gossip peer or a fusion member without changing the core.
+You do not need this section to run experiments. Read it when you want to know why a worker dropped or buffered batches, or when you develop a new distributed behaviour.
 
-```mermaid
-stateDiagram-v2
-  [*] --> idle
-  idle --> train: phase training
-  idle --> predict: phase prediction
-  train --> wait: batch handed to the backend
-  predict --> wait: batch handed to the backend
-  wait --> train: loss received
-  wait --> predict: prediction received
-  wait --> fl_sync: post_train asks to wait for a global model
-  fl_sync --> train: resume
-  train --> idle: phase idle
-  predict --> idle: phase idle
-```
+Both backends run inside the same Erlang state machine (`gen_statem`), `workerGeneric`. Its distributed behaviour is a pluggable **controller**, so the same worker can be a plain learner, a federated client or server, a gossip peer or a fusion member without changing the core. Figures of this and the other state machines, derived from the code, are on [State Machines](State-Machines).
 
-| State | Meaning |
-|---|---|
-| `idle` | Between phases. |
-| `train` / `predict` | Ready for the next batch of the phase. |
-| `wait` | A train or predict call is in progress in the backend. Federated messages are postponed so weights are only read or replaced between batches. |
-| `fl_sync` | A collaborative-learning controller waits for a global model (federated client after sending its update, end of a round). |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/figures/state-workergeneric-dark.png">
+  <img src="images/figures/state-workergeneric-light.png" alt="workerGeneric states idle, train, predict, wait and fl_sync with the messages that move between them: {training}, {predict}, {idle}, {sample, …}, {loss, …}, {predictRes, …}, {fl, …}, and the batch timeout that returns in degraded mode.">
+</picture>
 
-**Batches that arrive while the worker waits** follow the `on_wait` policy set by the controller: `block` drops them (default for plain workers), `buffer` keeps up to `buffer_batches` and trains them afterwards in order (default for federated clients), `continue` never stops training while a round is open. Dropped batches are counted.
+*The worker state machine, drawn from workerGeneric.erl. More state machines are on [State Machines](State-Machines).*
 
-**Batch timeout.** Each batch handed to the backend arms a timer of `nerlnetSettings.workerBatchTimeoutMs` (default 120000 ms, `0` disables). If no result arrives in time, the worker counts `nif_timeouts`, handles pending end-of-stream events and moves on in **degraded mode**: incoming batches are dropped (`batches_dropped_degraded`) while the backend is still busy. The late result is counted as `late_nif_results`, discarded, and ends degraded mode.
+Here is the story of one worker through a phase:
+
+- **`idle`**: nothing is happening; the worker waits for the main server to start a phase.
+- **`train`** or **`predict`**: the phase has started, and the worker waits for its next batch.
+- **`wait`**: a batch arrived and the backend is computing on it. Federated messages that come in now are held back, so weights are only read or replaced between batches, never in the middle of one.
+- **`fl_sync`**: only in collaborations. The worker has sent its update and waits for the new global model before it trains on.
+
+When the phase ends, the worker goes back to `idle`.
+
+**What about batches that arrive while the worker is busy?** They follow the `on_wait` policy set by the controller: `block` drops them (default for plain workers), `buffer` keeps up to `buffer_batches` and trains them afterwards in order (default for federated clients), `continue` never stops training while a round is open. Dropped batches are counted.
+
+**Batch timeout.** Each batch handed to the backend arms a timer of `nerlnetSettings.workerBatchTimeoutMs` (default 120000 ms, `0` disables). If no result arrives in time, the worker counts `nif_timeouts`, handles pending end-of-stream events and moves on in **degraded mode**: incoming batches are dropped (`batches_dropped_degraded`) while the backend is still busy. The late result is counted as `late_nif_results`, discarded, and ends degraded mode. Since 1.7.2, a worker in degraded mode goes on with the rest of its buffer after dropping a batch, so a buffered end-of-stream no longer leaves the phase hanging.
 
 ### Controller hooks
 
@@ -246,23 +280,23 @@ The plain controller (`workerNN`) does nothing at these hooks. The worker's role
 
 | Role | Controller |
 |---|---|
-| none (or legacy `tiles`) | `workerNN` |
+| none (or legacy `distributedSystemType` 7 tiles) | `workerNN` |
 | federated / hierarchical `client` | `workerFederatedClient` |
 | `server`, hierarchical `aggregator` | `workerFederatedServer` |
 | gossip `peer` | `nerlFedPeer` |
-| fusion `member`, `fuser` | `nerlFedFusion` |
+| fusion `member`, `fuser` (with or without `tiles`) | `nerlFedFusion` |
 
 Workers of one collaboration get the same seed (derived from the collaboration token unless the model sets one), so they start from identical weights. Worker-to-worker messages go through each worker's `w2wCom` process and its client (`/worker_to_worker_msg`). How the protocols work: [Federated Learning Explained](Federated-Learning-Explained) and [Models Collaborating on the Edge](Models-Collaborating-on-the-Edge).
 
 ### Worker statistics
 
-Each worker reports, per phase: batches received, dropped and sent (training and prediction), empty batches, bytes, average and accumulated train and predict time, `nan_loss_count`, federated-learning bytes and messages, buffered batches and the robustness counters above. See [Statistics and Results](Statistics-and-Results).
+Each worker reports, per phase: batches received, dropped and sent (training and prediction), empty batches, bytes, average and accumulated train and predict time (`average_time_training`, `acc_time_training` and the prediction pair, reported since 1.7.2; they were always 0 before), `nan_loss_count`, federated-learning bytes and messages, buffered batches and the robustness counters above. See [Statistics and Results](Statistics-and-Results).
 
 ---
 
 ## Legacy / migration
 
-Worker definitions written for the removed OpenNN backend (NerlPlanner's `layersSizes`, `layerTypesList`, `layers_functions`, `infraType` `"opennn"` or `"0"`) keep working: they are converted to libtorch models when the cluster starts. To rewrite a DC file with native entries:
+Worker definitions written for the removed OpenNN backend (`layersSizes`, `layerTypesList`, `layers_functions`, `infraType` `"opennn"` or `"0"`) keep working: they are converted to libtorch models when the cluster starts. To rewrite a DC file with native entries:
 
 ```bash
 python3 src_py/autogen/legacy_worker_converter.py convert-dc dc_old.json -o dc_torch.json
@@ -271,22 +305,22 @@ python3 src_py/autogen/legacy_worker_converter.py show dc_old.json     # print t
 
 Legacy `distributedSystemType` codes 1 to 6 (FedClientAvg, FedServerAvg, ...) are converted into collaborations; prefer the `collaborations` section in new files.
 
-## Troubleshooting
+## If something looks off
 
-| Symptom | Fix |
-|---|---|
-| `unknown layer` / `unknown key` when the worker is created | Fix `torch_model_spec`; the message names the layer, line and column. |
-| `shape check failed at <layer>` | `input_tensor_shape` does not match the first layer, or a layer's `in` does not match the previous output. |
-| `train batch with N elements ... is not a whole number of samples` | The batch width differs from inputs + labels: check `input_tensor_shape`, `labels_shape`, `labels_offset` and `numOfFeatures` / `numOfLabels` of the experiment flow. |
-| `device 'cuda' requested but CUDA is not available` | Install a CUDA build of libtorch or use `"device": "auto"`. |
-| `nan` losses | Lower `lr`, set `max_grad_norm`, add `warmup_steps`, or use `model_dtype: float32` with float16 batches. |
-| ONNX worker `is inference-only` | Use a training build with `onnx_training_artifacts`, or `infraType: torch`. |
+- **If you see `unknown layer` or `unknown key` when the worker is created**, the `torch_model_spec` has a typo. The message names the layer, line and column; fix that spot.
+- **If you see `shape check failed at <layer>`**, it usually means `input_tensor_shape` does not match the first layer, or a layer's `in` does not match the previous layer's output. The worker designer of NerlDesigner shows the shape after every layer.
+- **If you see `train batch with N elements ... is not a whole number of samples`**, the batch width differs from inputs + labels. Check `input_tensor_shape`, `labels_shape`, `labels_offset` and `numOfFeatures` / `numOfLabels` of the experiment flow. For tiled members, the input is the tile, not the whole image.
+- **If you see `device 'cuda' requested but CUDA is not available`**, install a CUDA build of libtorch or use `"device": "auto"`.
+- **If the losses are `nan`**, try a lower `lr`, set `max_grad_norm`, add `warmup_steps`, or use `model_dtype: float32` with float16 batches.
+- **If an ONNX worker says it `is inference-only`**, you need a training build with `onnx_training_artifacts`, or switch to `infraType: torch`.
 
 More in [Troubleshooting](Troubleshooting).
 
-## See also
+## Next steps
 
-- [Configuration Files](Network-and-Experiment-Configuration-Json-Files)
-- [Nerlnet NIF Implementation](Nerlnet-NIF-Implementation): how workers call the native code
+- [Configuration Files](Network-and-Experiment-Configuration-Json-Files): every key of `model_sha`
 - [NerlDesigner](NerlDesigner): the visual worker designer
+- [Image Tiles and Fusion](Image-Tiles-and-Fusion): small models on image tiles
+- [State Machines](State-Machines): the worker and entity state machines as figures
+- [Nerlnet NIF Implementation](Nerlnet-NIF-Implementation): how workers call the native code
 - [Examples](Examples): torch, ONNX and federated examples

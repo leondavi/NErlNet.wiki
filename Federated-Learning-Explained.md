@@ -1,6 +1,8 @@
 # Federated Learning, Explained
 
-Federated learning (FL) lets many devices train one shared model **without sending their raw data anywhere**. Each device learns locally and only shares what it learned: model weights or the change in weights. This page explains rounds, aggregation strategies, uneven (non-IID) data, privacy and compression in everyday terms, and then maps every idea to the `collaborations` section of a Nerlnet distributed config, so you know exactly which key to turn.
+Say you have three devices, each with data that should stay where it is: patient records in three clinics, or cameras in three buildings. You still want one model that learns from all of them. That is what **federated learning** (FL) is for. Each device trains on its own data and shares only what it learned (model weights, or the change in weights), never the raw data.
+
+This page explains rounds, aggregation strategies, uneven data, privacy and compression in everyday terms. Then it maps every idea to the `collaborations` section of a Nerlnet distributed config, so you know exactly which key to turn. You do not need to read it all at once: the first two sections are enough to run the bundled example.
 
 **What you will learn**
 
@@ -21,26 +23,30 @@ Picture a chain of bakeries that wants the best possible bread recipe. Every bra
 - A week is a **round**.
 - Blending recipes is **aggregation**.
 
-```mermaid
-sequenceDiagram
-    participant S as Server worker
-    participant A as Client w1
-    participant B as Client w2
-    S->>A: global model, version 1
-    S->>B: global model, version 1
-    Note over A,B: each client trains on its own batches for local_steps batches
-    A->>S: update from w1
-    B->>S: update from w2
-    Note over S: aggregate, for example a weighted average
-    S->>A: global model, version 2
-    S->>B: global model, version 2
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/figures/federated-learning-explained-1-dark.png">
+  <img src="images/figures/federated-learning-explained-1-light.png" alt="Sequence of one round: the server worker sends global model version 1 to worker_1 and worker_2, each trains local_steps batches and sends its update, the server aggregates and sends version 2.">
+</picture>
+
+*One federated round: broadcast the global model, train locally, send updates, aggregate.*
+
+### One round, seen from a client
+
+Here is the round from the point of view of `worker_1` in the bundled FedAvg example, where `fed_server` is the server worker and `worker_1` to `worker_3` are the clients:
+
+1. `worker_1` receives the global model from `fed_server` and loads it, so it starts from the same weights as the other two clients.
+2. Batches from its source arrive. `worker_1` trains on them as usual, one step per batch.
+3. After 10 batches (the example's `local_steps`), it sends its update to `fed_server` and waits for the new global model. Batches that arrive meanwhile are kept in a buffer, not thrown away.
+4. Once all three clients have reported (or the 30-second deadline passes with at least `min_clients` updates), `fed_server` averages the updates, weighting each client by the number of samples it trained on, and sends back the new global model.
+5. `worker_1` loads it, trains on the buffered batches, and the next round begins.
+
+Nothing in this story touches `worker_1`'s data outside its own device. Only weights travel.
 
 ---
 
 ## How Nerlnet runs a round
 
-In Nerlnet the server and the clients are ordinary **workers**. You declare who plays which role in the `collaborations` list of the distributed config (DC) file:
+In Nerlnet the server and the clients are ordinary **workers**: the same kind of learner you use without federated learning. You only declare who plays which role, in the `collaborations` list of the distributed config (DC) file. NerlDesigner's federated / collaborative wizard writes this section for you; here is what it looks like:
 
 ```json
 "collaborations": [{
@@ -62,11 +68,13 @@ What happens at run time:
 4. **Aggregate.** When every sampled client has reported, the server combines the updates with the chosen strategy and sends back the new global model.
 5. **Finish together.** With `round.final_sync: true` (default), a client whose data ran out sends a final update and waits for the final global model, so every member ends the phase with the same model.
 
+The states the server and the clients go through during a round are drawn on [State Machines](State-Machines#federated-learning-server-and-client).
+
 How much each client counts in averaging is set by `round.weighting`: `num_samples` (clients that trained on more samples weigh more, classic FedAvg), `uniform` (everyone equal) or `label_counts` (labelled samples reported by the backend).
 
 ### Slow and missing devices
 
-Edge devices are not equally fast, and some disappear. Waiting for the slowest one every round would stall everybody. The `participation` block handles this:
+Edge devices are not equally fast, and some disappear. If the server waited for the slowest one every round, everybody would stall. The `participation` block lets the round go on without the latecomers:
 
 | Key | Plain meaning |
 |---|---|
@@ -82,6 +90,15 @@ A cohort member that misses three rounds in a row is removed from the cohort unt
 
 All strategies are set with `strategy.name` and tuned with `strategy.params`. Aggregation is computed in double precision.
 
+Most people need only three of them:
+
+- **`fedavg`**: average the clients' models, giving clients that trained on more samples a bigger say. Start here.
+- **`fedprox`**: FedAvg plus a leash. Each client is gently pulled back toward the global model while it trains, so it cannot drift too far on its own data. Try it when the clients' data is very uneven. Parameter `mu` (default 0.01).
+- **`median`**: for every weight, take the middle value of all clients, so one wild update cannot drag the model. Try it when some clients may send bad updates.
+
+<details>
+<summary><b>All strategies, with their parameters</b></summary>
+
 | Strategy | Everyday picture | When to use it | Params (defaults) |
 |---|---|---|---|
 | `fedavg` | Average the recipes, giving bigger branches a bigger say. | The default; start here. | none |
@@ -92,9 +109,11 @@ All strategies are set with `strategy.name` and tuned with `strategy.params`. Ag
 | `trimmed_mean` | Drop the most extreme values on both sides, average the rest. | Same, with a tunable amount of trimming. | `beta` (0.1) |
 | `krum`, `multi_krum` | Choose the update (or the `m` updates) that agrees best with its nearest neighbours. | Defending against a known number `f` of malicious clients. | `f` (1), `m` (N - f) |
 
+</details>
+
 Robust strategies (`median`, `trimmed_mean`, `krum`, `multi_krum`) count every update once and ignore `weighting`. Krum needs more than 2f + 2 updates; otherwise the round falls back to the median and says so in the report.
 
-**FedProx and backends.** The proximal "leash" is applied inside libtorch workers through the train parameter `fedprox_mu`, which the client sets from `strategy.params.mu`. **New in 1.7.2:** FedProx is effective in libtorch workers; before 1.7.2 libtorch workers ignored `fedprox_mu`, so FedProx behaved exactly like FedAvg. ONNX Runtime workers train with plain FedAvg (validation warns about this).
+**FedProx and backends.** The proximal "leash" is applied inside libtorch workers through the train parameter `fedprox_mu`, which the client sets from `strategy.params.mu`. libtorch workers apply it on every optimizer update, pulling the weights toward the global model received at the start of the round. Before 1.7.2 they ignored `fedprox_mu`, so FedProx behaved exactly like FedAvg; rerun older FedProx comparisons that used libtorch workers. ONNX Runtime workers train with plain FedAvg (validation warns about this).
 
 The exact update rules and paper references are in [docs/DistributedLearning.md](https://github.com/leondavi/NErlNet/blob/master/docs/DistributedLearning.md#aggregation-strategies).
 
@@ -102,7 +121,7 @@ The exact update rules and paper references are in [docs/DistributedLearning.md]
 
 ## Uneven data: the non-IID problem
 
-In textbooks, every client sees a random, representative sample of the data (IID: independent and identically distributed). On real edge devices this is rarely true. A camera at a highway sees mostly cars, one near a school sees mostly pedestrians. When clients train on skewed data, each local model pulls the global model in its own direction, and the federation learns more slowly or settles on a worse model.
+This is the part of federated learning that surprises people most. In textbooks, every client sees a random, representative sample of the data (IID: independent and identically distributed). On real edge devices this is rarely true. A camera at a highway sees mostly cars, one near a school sees mostly pedestrians. When clients train on skewed data, each local model pulls the global model in its own direction, and the federation learns more slowly or settles on a worse model.
 
 Nerlnet lets you **create this skew on purpose** so you can study it. Add a `partitioning` object to the experiment flow (exp file), at the top level or inside a phase:
 
@@ -119,13 +138,13 @@ Nerlnet lets you **create this skew on purpose** so you can study it. Add a `par
 
 Give every client its own source (one source piece per client worker) to reproduce the classical federated setting. The label histogram per source is stored with the experiment (`get_partition_histograms_df()`).
 
-**What skew does, measured.** The `fedavg/` variant of the single-machine example (server worker `ws`, three client workers, Dirichlet partitioning) shows the effect clearly. With `alpha` 1.0, every client trains on a skewed label mix and the global model still reaches 93.2 % accuracy ([example README](https://github.com/leondavi/NErlNet/blob/master/examples/local_single_machine/README.md#expected-results)). In the federated sweep documented on the [NerlWorld page of the website](https://leondavi.github.io/NErlNet/nerlworld.html#example-sweep), `alpha` 0.1 starves one client (the clients receive 96, 82 and 1 batches), most rounds run with two clients and the global model stops at 64.1 % with FedAvg (64.0 % with median). Those numbers come from one Apple Silicon Mac with CPU workers; your results will differ a little from run to run.
+**What skew does, measured.** The `fedavg/` variant of the single-machine example (server worker `fed_server`, client workers `worker_1` to `worker_3`, Dirichlet partitioning) shows the effect clearly. With `alpha` 1.0, every client trains on a skewed label mix and the global model still reaches 93.2 % accuracy ([example README](https://github.com/leondavi/NErlNet/blob/master/examples/local_single_machine/README.md#expected-results)). In the federated sweep documented on the [NerlWorld page of the website](https://leondavi.github.io/NErlNet/nerlworld.html#example-sweep), `alpha` 0.1 starves one client (the clients receive 96, 82 and 1 batches), most rounds run with two clients and the global model stops at 64.1 % with FedAvg (64.0 % with median). Those numbers come from one Apple Silicon Mac with CPU workers; your results will differ a little from run to run.
 
 ---
 
 ## Privacy: what FL protects and what it does not
 
-Keeping raw data on the device is a big step, but a model update can still reveal something about the data it came from. **Differential privacy (DP)** adds carefully sized noise so that no single sample can be confidently inferred. Nerlnet offers two modes in `privacy.mode`:
+Keeping raw data on the device is a big step, but it is not the whole story: a model update can still reveal something about the data it came from. **Differential privacy (DP)** adds carefully sized noise so that no single sample can be confidently inferred. Nerlnet offers two modes in `privacy.mode`:
 
 - `local`: each client clips its update to a maximum size (`clip_norm`) and adds Gaussian noise (`noise_multiplier`) before sending. The server never sees a clean update.
 - `central`: a trusted server clips every client update, averages them and adds noise to the new global model (DP-FedAvg).
@@ -160,7 +179,7 @@ A single server with many clients (a star) is the classic picture, but the edge 
 | `federated` | `server`, `clients` | The bakery chain with one head baker. |
 | `hierarchical` | `server`, `aggregators: {agg: [clients]}` | Regional managers blend their branches' recipes first; only the regional blends travel to headquarters. |
 | `gossip` | `peers` | No head baker: every few batches, neighbours swap and mix recipes. |
-| `fusion` | `members`, `fuser` | Every branch keeps its own recipe; at tasting time a judge combines their opinions. |
+| `fusion` | `members`, `fuser` | Every branch keeps its own recipe; at tasting time a judge combines their opinions. With a `tiles` section, each branch only ever sees one piece of each image: see [Image Tiles and Fusion](Image-Tiles-and-Fusion). |
 
 These shapes, and how to place them on real devices, are the subject of [Models Collaborating on the Edge](Models-Collaborating-on-the-Edge).
 
@@ -175,7 +194,7 @@ Every round, the server sends a record to the API endpoint. In the Python `Stats
 - `get_fl_participation()`: who participated and who straggled, per round.
 - `get_partition_histograms_df()`: the label histogram of each source.
 
-In NerlWorld, the Results step has a **Federated** tab with rounds, participation and bytes per round (**New in 1.7.2:** it also shows the global model's accuracy from the server worker's prediction phase), and Compare overlays several runs. See [NerlWorld](NerlWorld) and [Statistics and Results](Statistics-and-Results).
+In NerlWorld, the Results step has a **Federated** tab with rounds, participation and bytes per round (and the global model's accuracy, from the server worker's prediction phase), and Compare overlays several runs. See [NerlWorld](NerlWorld) and [Statistics and Results](Statistics-and-Results).
 
 ---
 
@@ -189,17 +208,27 @@ Configurations without `collaborations` keep working: models with `distributedSy
 
 | Example | What it shows |
 |---|---|
-| [examples/local_single_machine/fedavg](https://github.com/leondavi/NErlNet/tree/master/examples/local_single_machine/fedavg) | FedAvg with one server worker and three clients on your computer; opens directly in NerlWorld (`./NerlWorld.sh examples/local_single_machine/fedavg`). |
+| [examples/local_single_machine/fedavg](https://github.com/leondavi/NErlNet/tree/master/examples/local_single_machine/fedavg) | FedAvg with the server worker `fed_server` and three client workers on your computer; opens directly in NerlWorld (`nerlnet world examples/local_single_machine/fedavg`). |
 | `inputJsonsFiles/*/*_fl_fedavg_1d_3c_4s_5w.json` | FedAvg, one server and four clients, Dirichlet alpha 0.1, deadline and `min_clients: 3`. |
 | `inputJsonsFiles/*/*_fl_hierarchical_1d_3c_4s_7w.json` | Two tiers with FedAvgM and float16 compression. |
 | `inputJsonsFiles/*/*_fl_gossip_ring_1d_2c_4s_4w.json` | Four gossip peers on a ring. |
 | `inputJsonsFiles/*/*_fl_fusion_1d_2c_3s_4w.json` | Three members and a soft-voting fuser. |
 
-Ideas for experiments: change `strategy.name` from `fedavg` to `median` and compare; lower `partitioning.alpha` from 1.0 to 0.1; set `participation.fraction` to 0.5. In NerlWorld, the Variants step can override the strategy and the Dirichlet alpha per run, and (**New in 1.7.2**) run a whole sweep unattended with `nerlworld --sweep --quit-when-done <workspace>`.
+Start with the first row: it runs on your computer in a few minutes.
 
-## See also
+1. Start Nerlnet: `nerlnet run daemon start --device-ip 127.0.0.1`.
+2. Open the example: `nerlnet world examples/local_single_machine/fedavg`, then press **Run experiment**.
+
+**What you'll see:** the Results step's **Federated** tab lists every round with its participants and bytes, and the global model reaches about 93 % accuracy, close to the clients, although every client trained on a skewed label mix.
+
+**If something looks off:** if rounds stop advancing, look at the participation columns. A client that never reports usually means its source sent it no data; check the experiment flow's source pieces.
+
+Ideas for your own experiments: change `strategy.name` from `fedavg` to `median` and compare; lower `partitioning.alpha` from 1.0 to 0.1; set `participation.fraction` to 0.5. In NerlWorld, the Variants step can override the strategy and the Dirichlet alpha per run, and run a whole sweep unattended with `nerlworld --sweep --quit-when-done <workspace>`. Between runs NerlWorld ends the session on every device instead of restarting Nerlnet, so a sweep moves straight on to the next variant.
+
+## Next steps
 
 - [Models Collaborating on the Edge](Models-Collaborating-on-the-Edge)
+- [State Machines](State-Machines#federated-learning-server-and-client): the federated server and client as state figures
 - [Distributed Machine Learning, Explained](Distributed-Machine-Learning-Explained)
 - [Quantization and Wire Precision](Quantization-and-Wire-Precision)
 - [Network and Experiment Configuration JSON Files](Network-and-Experiment-Configuration-Json-Files)

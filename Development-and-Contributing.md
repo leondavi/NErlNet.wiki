@@ -1,6 +1,10 @@
 # Development and Contributing
 
-Nerlnet is open source (GPL-3.0) and contributions are welcome: bug reports, documentation, examples, new layers, strategies, drivers or tools. This page is the developer's map: how to build from source, how the repository is organised, which tests exist and how to run them, what the CI checks, and how to open a pull request that is easy to review.
+You found a bug, or you want a layer, a strategy or a sensor driver that Nerlnet does not have yet. Good news: Nerlnet is open source (GPL-3.0), and contributions of every size are welcome, from a typo fix in a README to a new aggregation strategy.
+
+This page is your map when you want to change Nerlnet itself: how to build from source, where things live in the repository, how to run the tests, what CI checks, and how to open a pull request that is easy to review. If this is your first contribution, a documentation fix or a new example is a gentle way in.
+
+You do not need any of this to *use* Nerlnet; for that, start with [Quick Start](Quick-Start).
 
 **What you will learn**
 
@@ -14,11 +18,15 @@ Nerlnet is open source (GPL-3.0) and contributions are welcome: bug reports, doc
 
 ## Set up a development checkout
 
+Three commands give you a checkout with both backends, the developer tools and a verified build:
+
 ```bash
 git clone --recurse-submodules https://github.com/leondavi/NErlNet.git && cd NErlNet
 ./NerlnetInstall.sh --infra all --extras jupyter,torch,onnx,dev   # per user, no sudo; builds at the end
 nerlnet doctor --deep                                              # toolchain, backends, a real NIF load
 ```
+
+What you should see: the installer shows what it detected on your machine and what it recommends, runs numbered steps, builds Nerlnet and ends with a summary; `nerlnet doctor --deep` prints a check per component with a fix for anything that is missing.
 
 - Submodules: `src_erl/rebar3`, `src_cpp/nifpp`, `src_cpp/simple-cpp-logger`. If you cloned without `--recurse-submodules`, run `git submodule update --init --recursive`.
 - The `dev` extra adds `pytest` to the Python environment (`src_py/requirements-dev.txt`).
@@ -34,7 +42,12 @@ nerlnet build --rebuild --yes         # clean rebuild
 nerlnet build --dry-run --infra all   # show the environment and commands, change nothing
 ```
 
-**New in 1.7.2:** the build is part of the installer: `nerlnet build` is the same as `./NerlnetInstall.sh build`, and `nerlnet install` runs it as its last step. In 1.7.1, `nerlnet build` runs `./NerlnetBuild.sh` with the same options.
+The build is part of the installer: `nerlnet build` is the same as `./NerlnetInstall.sh build`, and `nerlnet install` runs it as its last step. `NerlnetBuild.sh` is gone since 1.7.2; if a script of yours still calls `./NerlnetBuild.sh ...`, change it to `./NerlnetInstall.sh build ...` with the same options.
+
+Most of the time `nerlnet build` with no options is all you need: it remembers your last backend choice.
+
+<details>
+<summary><b>The build options you will use most</b></summary>
 
 | Option | Meaning |
 |---|---|
@@ -48,30 +61,32 @@ nerlnet build --dry-run --infra all   # show the environment and commands, chang
 | `-c, --clean`, `--rebuild` | Remove build outputs; clean then build. |
 | `-DVAR=VALUE` | Passed to CMake. |
 
+</details>
+
 Outputs: the NIF libraries in `build/release/`, the Erlang release in `build/rebar/`. Run your build with `nerlnet run daemon start --device-ip 127.0.0.1` (add `-b` to build first) and follow the log with `nerlnet run daemon logs -f`.
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| `src_erl/NerlnetApp/src` | The Erlang application: initiator and deployment (`nerlnetInitiator`, `nerlnetDeploy`, `Init/jsonParser`), entities (`MainServer/`, `Router/`, `Source/`, `Client/`), workers and federated learning (`Bridge/`), transport (`nerlTransport`, `nerlLinkSender`, `nerlFrame*`, `nerlRouting`), settings, statistics (`Stats/`), discovery (`nerlDiscovery`, 1.7.2) |
+| `src_erl/NerlnetApp/src` | The Erlang application: initiator and deployment (`nerlnetInitiator`, `nerlnetDeploy`, `Init/jsonParser`), entities (`MainServer/`, `Router/`, `Source/`, `Client/`), workers and federated learning (`Bridge/`, including `nerlTiles` for image tiles), transport (`nerlTransport`, `nerlLinkSender`, `nerlFrame*`, `nerlRouting`, `nerlDetour`), settings, statistics (`Stats/`), discovery (`nerlDiscovery`) |
 | `src_erl/NerlnetApp/test` | EUnit suites (cluster-free) and test data (routing golden vectors) |
 | `src_cpp/torchBridge`, `src_cpp/onnxBridge` | libtorch and ONNX Runtime worker NIFs, with native tests |
 | `src_cpp/nerltensor` | NerlTensor codec, tensor and compression kernels, benchmark |
 | `src_cpp/source` | Source NIF: CSV parser, sensor drivers, SDK, plugin example |
 | `src_cpp/common` | Worker registry, base worker, exception barrier |
-| `src_py/apiServer` | The Python `ApiServer`, statistics, experiment flow, partitioning, validators (`links_properties.py`, `router_policies.py`), discovery (`nerl_discovery.py`, 1.7.2) |
+| `src_py/apiServer` | The Python `ApiServer`, statistics (`stats.py`, `statsTiles.py`), experiment flow, partitioning, validators (`links_properties.py`, `router_policies.py`, `tiles.py`), discovery and sessions (`nerl_discovery.py`) |
 | `src_py/nerlWorldBridge` | The Python bridge NerlWorld uses to drive clusters |
 | `src_py/nerlSensors` | Python sensor SDK and adapters |
 | `src_py/onnxTools` | Export, inspect and training-artifact tools for ONNX models |
 | `src_py/autogen` | Source of truth of JSON keys and codes; header exporters; legacy worker converter |
-| `src_py/nerlPlanner` | The deprecated classic planner (legacy files only) |
-| `src_rs` | Rust workspace: `nerl_designer`, `nerl_world`, `nerl_model` (shared model and validation), `nerl_theme` |
+| `src_py/nerlPlanner` | Shared JSON definitions the `ApiServer` imports (`JsonDistributedConfigDefs`, `JsonElements`) |
+| `src_rs` | Rust workspace: `nerl_designer`, `nerl_world`, `nerl_model` (shared model, validation, routing engine, discovery client), `nerl_theme` (shared look: spheres, tubes, widgets) |
 | `examples/` | Runnable examples with READMEs and notebooks |
 | `inputJsonsFiles/` | Experiment files (DC, conn, exp) used by tests and examples |
 | `tests/` | Test scripts, full-flow baselines, benchmarks |
 | `scripts/lib` | Shell libraries of the installer and scripts (platform detection, torch, onnx, build, doctor, manifest) |
-| `docs/` | Reference documentation (`Install.md`, `DistributedLearning.md`, `Routing.md`, `Discovery.md`, `CHANGELOG.md`) |
+| `docs/` | Reference documentation (`Install.md`, `DistributedLearning.md`, `Routing.md`, `Discovery.md`, `ImageTiles.md`, `CHANGELOG.md`) |
 | `website/` | Sources of https://leondavi.github.io/NErlNet/ |
 | `bin/nerlnet` | The `nerlnet` command |
 
@@ -85,10 +100,15 @@ nerlnet test --full-flow             # also the slow end-to-end experiments
 nerlnet test --only source,torchnif  # selected suites
 ```
 
+Each suite covers one area. If you changed something, run at least the suite that covers it. The quick ones (`install`, `runargs`, `source`) finish in moments and start no cluster; the full-flow suites run real experiments and take longer.
+
+<details>
+<summary><b>Every test suite and what it checks</b></summary>
+
 | Suite | Script | Checks |
 |---|---|---|
+| `install` | `NerlnetInstallTest.sh` | The installer, offline: the build command, hardware detection and recommendations (with fake inputs), sudo consent through a pseudo-terminal, dry run, and the one-line `install.sh` against a local repository |
 | `runargs` | `NerlnetRunArgsTest.sh` | `NerlnetRun.sh` arguments (`--device-ip`, `--build-dir`, daemon units); starts no node |
-| `planner` | `NerlnetPlannerLauncherTest.sh` | The deprecated planner launcher opens NerlDesigner |
 | `source` | `NerlnetSourceNifTest.sh` | Source NIF, `nerlTensorNIF`, sensor SDK (native, Erlang, Python) |
 | `legacy` | `NerlnetLegacyModelTest.sh` | Legacy (OpenNN-style) workers converted to libtorch |
 | `torchnif` | `NerlnetNIFTorchTest.sh` | libtorch worker NIF (needs `libnerlnet_torch.so`) |
@@ -96,7 +116,13 @@ nerlnet test --only source,torchnif  # selected suites
 | `fullflow` | `NerlnetFullFlowTest.sh` | End-to-end experiment on synthetic data, compared with a baseline (`--full-flow` only) |
 | `torchfullflow` | `NerlnetFullFlowTorchTest.sh` | End-to-end libtorch experiment (`--full-flow` only) |
 
+</details>
+
 Options: `--skip`, `--build-dir`, `--fail-fast`, `--require-all` (treat skipped suites as failures). Suites whose library is not built are skipped with a reason. Logs go to `build/test/logs/`. The full-flow tests run without touching `config/` or tracked files.
+
+**What you'll see:** one line per suite, passed, failed or skipped with the reason, and a summary at the end.
+
+**If something looks off:** a suite skipped with "library not built" usually means you built only one backend; `nerlnet build --infra all` builds both. A full-flow test that fails only on your machine is often a slow machine; read its log in `build/test/logs/` before assuming a bug.
 
 ### Per language
 
@@ -114,7 +140,7 @@ cd src_rs && cargo test --workspace && cargo clippy --workspace --all-targets --
 cmake --build build/release --target torch_bridge_tests && ./build/release/src_cpp/torchBridge/torch_bridge_tests
 ```
 
-Routing has shared golden vectors (`src_erl/NerlnetApp/test/data/routing/`) checked by both the Erlang engine and the Python mirror, so their messages stay identical.
+Routing and image tiles have shared golden vectors (routing: `src_erl/NerlnetApp/test/data/routing/`), checked by the Erlang code, the Python mirror and, for routing, the Rust engine of the apps, so all of them compute the same tables and print the same messages. The Erlang fixes of 1.7.2 each come with a regression test; keep that habit when you fix a bug.
 
 ## Continuous integration
 
@@ -123,6 +149,7 @@ Every pull request runs `.github/workflows/pr.yml`:
 | Job | What it does |
 |---|---|
 | Legacy path guard | Fails if anything references the removed `/usr/local/lib/nerlnet-lib` link |
+| Installer tests (Ubuntu 24.04 and macOS 14) | `tests/NerlnetInstallTest.sh`, and a check that the website serves `install.sh` |
 | Linux (Ubuntu 24.04, OTP 28) | Per-user install, build with all backends, `nerlnet doctor --deep`, native bridge tests, source NIF, legacy model, ONNX and torch NIF tests, `rebar3 eunit`, pytest, both full-flow experiments |
 | Linux non-root | Installs with a fake `sudo` first on PATH and fails if it is ever called; dry run writes nothing; re-run is idempotent; uninstall |
 | macOS 14 (arm64) | Per-user install with Homebrew system packages, build, doctor, source NIF and torch NIF tests |
@@ -174,9 +201,10 @@ Academic researchers can use Nerlnet for free, provided they cite the repository
 }
 ```
 
-## See also
+## Next steps
 
 - [Nerlnet Design](Nerlnet-Design): architecture and process model
+- [State Machines](State-Machines): the entity and worker state machines
 - [Nerlnet NIF Implementation](Nerlnet-NIF-Implementation): rules for native code
 - [External Libraries](External-Libraries)
 - [Troubleshooting](Troubleshooting)

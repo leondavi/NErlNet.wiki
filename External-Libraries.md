@@ -1,6 +1,8 @@
 # External Libraries
 
-Nerlnet stands on the shoulders of excellent open-source projects. This page lists the libraries and tools Nerlnet uses, what each one does for Nerlnet, and how it reaches your machine (installed by `NerlnetInstall.sh`, fetched as a git submodule, or pulled by a package manager). It is useful when you build from source, audit dependencies, or wonder why a component is there.
+Your security team asked what Nerlnet depends on, or you saw `cowboy` in a log and wondered why it is there. This page answers both. Nerlnet stands on the shoulders of excellent open-source projects; here is each one, what it does for Nerlnet, and how it reaches your machine.
+
+The good news: you rarely install any of these by hand. the guided installer (`./NerlnetInstall.sh`, or the one-line install) detects what your machine already has, recommends what is missing, downloads pinned and checksum-verified archives, and fetches the git submodules.
 
 **What you will learn**
 
@@ -23,8 +25,8 @@ Nerlnet stands on the shoulders of excellent open-source projects. This page lis
 
 | Library | Role in Nerlnet | How it is obtained |
 |---|---|---|
-| [LibTorch](https://docs.pytorch.org/cppdocs/index.html) | The C++ core of PyTorch: the primary worker backend (layer-spec DSL and TorchScript models, training and prediction on CPU, CUDA and Apple MPS). Default version 2.5.1 (2.2.2 on Intel Macs). | `./NerlnetInstall.sh` downloads the variant that fits your hardware (CPU, CUDA 11.8 / 12.1 / 12.4, macOS arm64) and verifies its pinned SHA-256; or reuse an existing install (`--torch-root`, `--torch-from-pip`) |
-| [ONNX Runtime](https://onnxruntime.ai/) | Second worker backend: runs `.onnx` models on CPU, CoreML (Apple), CUDA / TensorRT (NVIDIA); on-device training with the dedicated training packages. Default version 1.32.0 (1.23.2 on Intel Macs, 1.19.2 for training builds). | `./NerlnetInstall.sh --infra onnx` or `--infra all` (pinned SHA-256), `--onnx-root`, or `--onnx-from-brew` on macOS |
+| [LibTorch](https://docs.pytorch.org/cppdocs/index.html) | The C++ core of PyTorch: the primary worker backend (layer-spec DSL and TorchScript models, training and prediction on CPU, CUDA and Apple MPS). Default version 2.5.1 (2.2.2 on Intel Macs). | `./NerlnetInstall.sh` detects your hardware and recommends a variant (CPU; the newest pinned CUDA build your NVIDIA driver supports: 12.4, 12.1 or 11.8; MPS on Apple Silicon), downloads it and verifies its pinned SHA-256; or reuse an existing install, including a Python `torch` (`--torch-root`, `--torch-from-pip`) |
+| [ONNX Runtime](https://onnxruntime.ai/) | Second worker backend: runs `.onnx` models on CPU, CoreML (Apple), CUDA / TensorRT (NVIDIA); on-device training with the dedicated training packages. Default version 1.32.0 (1.23.2 on Intel Macs, 1.19.2 for training builds). | recommended by the installer where it fits (with CoreML on Apple Silicon, CUDA 12 when the CUDA runtime is installed, on aarch64 boards, or alone on low memory or disk); `./NerlnetInstall.sh --infra onnx` or `--infra all` (pinned SHA-256), `--onnx-root`, or `--onnx-from-brew` on macOS |
 | [nifpp](https://github.com/goertzenator/nifpp) | C++ wrapper of the Erlang NIF API: converts between Erlang terms and C++ types (vectors, tuples, maps, binaries) instead of the C-style API. Used by every Nerlnet NIF. | git submodule `src_cpp/nifpp` |
 | [Simple Cpp Logger](https://github.com/nadrino/simple-cpp-logger) | Lightweight logger of the native code. | git submodule `src_cpp/simple-cpp-logger` |
 | [OpenCV](https://opencv.org/) (optional) | `VideoCapture` for the `camera` sensor driver of the source NIF. Built only when found (`-DNERL_OPENCV=AUTO`, the default) or forced with `ON`. | system package |
@@ -45,7 +47,7 @@ The Python virtual environment (`~/.local/lib/nerlnet/venv`) is created by the i
 | [huggingface_hub](https://github.com/huggingface/huggingface_hub) | `ApiServer.list_datasets()` / `download_dataset()` from the [Nerlnet organization](https://huggingface.co/Nerlnet) on Hugging Face |
 | [IPython](https://ipython.org/), ipywidgets, comm, [JupyterLab](https://jupyter.org/) | Notebooks (`nerlnet jupyter`) |
 
-PyTorch itself is not required by the `ApiServer`; install it (extra `torch`) only to build or export models in Python. The ONNX tools in `src_py/onnxTools` use `onnx`, `onnxruntime` and `onnxscript` when you export models.
+Device discovery (`nerlnet discover`, `src_py/apiServer/nerl_discovery.py`) needs only the Python standard library, so it runs with any `python3`, without the virtual environment. PyTorch itself is not required by the `ApiServer`; install it (extra `torch`) only to build or export models in Python. The ONNX tools in `src_py/onnxTools` use `onnx`, `onnxruntime` and `onnxscript` when you export models.
 
 ## Desktop apps (Rust)
 
@@ -61,9 +63,9 @@ NerlDesigner and NerlWorld are built with [Rust](https://www.rust-lang.org/) (in
 |---|---|
 | [OpenNN](https://github.com/Artelnics/opennn) | Removed in Nerlnet 1.7.0. Worker definitions written for it are converted to libtorch models automatically. |
 | [cppSANN](https://github.com/leondavi/cppSANN) | Deprecated long before 1.7; not used. |
-| Python GUI stack of NerlPlanner and NerlMonitor | NerlMonitor was removed (NerlWorld replaces it); NerlPlanner is deprecated (NerlDesigner replaces it) and kept only behind `./NerlnetPlanner.sh --classic` for legacy files. |
+| Python GUI stack of NerlMonitor | NerlMonitor was removed; NerlWorld replaces it. |
 
-## See also
+## Next steps
 
 - [Installation and Setup](Installation-and-Setup): how the installer obtains and verifies these libraries
 - [Nerlnet NIF Implementation](Nerlnet-NIF-Implementation): how the native libraries are used

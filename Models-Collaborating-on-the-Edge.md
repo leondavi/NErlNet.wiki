@@ -1,6 +1,8 @@
 # Models Collaborating on the Edge
 
-Edge devices, such as sensors, cameras, robots, gateways and small boards, each see only a small part of the world and have limited compute and bandwidth. Alone, each one learns a narrow model. Together, they can learn something much better. This page explains, with everyday pictures, the four ways models cooperate in Nerlnet (a federated star, a hierarchy, gossip and prediction fusion), how to choose between them, and how to place them on real devices so that the network helps instead of hurting.
+Say you have a farm with three barns. Each barn has a camera and a small board next to it, and the barns are joined by a slow wireless link. Each board sees only its own barn, and none of them is powerful. Alone, each one learns a narrow model. Together, they can learn something much better, as long as they do not drown the slow link in messages.
+
+This page helps you choose how your models should cooperate. It explains, with everyday pictures, the four shapes Nerlnet offers (a federated star, a hierarchy, gossip and prediction fusion), how to choose between them, and how to place them on real devices so that the network helps instead of hurting. It assumes you have read [Federated Learning, Explained](Federated-Learning-Explained) or at least its first section.
 
 **What you will learn**
 
@@ -20,7 +22,7 @@ Edge devices, such as sensors, cameras, robots, gateways and small boards, each 
 | Data can be gathered in one place | Data is spread out and often private |
 | Machines rarely disappear | Devices go to sleep, move or lose power |
 
-Because of this, a good edge collaboration **exchanges little**, **does not wait for the slowest device** and **keeps traffic local** where it can. Every pattern below makes a different trade-off between these goals.
+Because of this, a good edge collaboration **exchanges little**, **does not wait for the slowest device** and **keeps traffic local** where it can. Every pattern below makes a different trade-off between these goals. None of them is best everywhere; the [Choosing a pattern](#choosing-a-pattern) table at the end of the four patterns helps you decide.
 
 In Nerlnet, collaborating models are ordinary **workers** hosted by **clients** on **devices**. You choose a pattern by adding one entry to the `collaborations` list of the distributed config (DC) file. A worker can take part in at most one collaboration, and collaborating workers can share one model definition (`distributedSystemType` `"0"`).
 
@@ -30,14 +32,12 @@ In Nerlnet, collaborating models are ordinary **workers** hosted by **clients** 
 
 **Picture:** a teacher collecting homework. Every student (client) works on their own exercises, hands in their work every few pages, and the teacher returns a corrected master copy to everyone.
 
-```mermaid
-flowchart TB
-    S["server worker ws"]
-    S <--> W1["client w1"]
-    S <--> W2["client w2"]
-    S <--> W3["client w3"]
-    S <--> W4["client w4"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/figures/models-collaborating-on-the-edge-1-dark.png">
+  <img src="images/figures/models-collaborating-on-the-edge-1-light.png" alt="The server worker ws in the middle exchanges models with four client workers w1 to w4: updates go up, the global model comes back down.">
+</picture>
+
+*Pattern 1, the federated star: every client talks to one server worker. Names as in the JSON below.*
 
 ```json
 {"name": "fedA", "paradigm": "federated",
@@ -55,16 +55,12 @@ flowchart TB
 
 **Picture:** a company with regional managers. Branch reports go to the regional manager first; the regional manager summarises them and sends one report to headquarters. Headquarters' decisions come back down the same way.
 
-```mermaid
-flowchart TB
-    G["global server wg"]
-    G <--> A["aggregator aggA"]
-    G <--> B["aggregator aggB"]
-    A <--> W1["w1"]
-    A <--> W2["w2"]
-    B <--> W3["w3"]
-    B <--> W4["w4"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/figures/models-collaborating-on-the-edge-2-dark.png">
+  <img src="images/figures/models-collaborating-on-the-edge-2-light.png" alt="The global server wg above two aggregators, aggA on client c1 with w1 and w2, and aggB on client c2 with w3 and w4. Updates go up level by level and the global model comes back down.">
+</picture>
+
+*Pattern 2, the hierarchy: one aggregated update per site crosses the core. Names as in the JSON below.*
 
 ```json
 {"name": "hierEdge", "paradigm": "hierarchical",
@@ -77,7 +73,7 @@ Each aggregator aggregates its children, sends the sample-weighted result to the
 
 **Good for:** devices grouped by site (a building, a farm, a rack), where links inside a site are cheap and links to the core are expensive. Only one aggregated update per site crosses the core instead of one per device.
 
-**The trick is placement.** In the example `inputJsonsFiles/DistributedConfig/dc_fl_hierarchical_1d_3c_4s_7w.json`, client `c1` hosts `w1`, `w2` **and** their aggregator `aggA`, and client `c2` hosts `w3`, `w4` and `aggB`. Messages between workers of the same client are delivered inside that client, without touching the network at all. See [Placing models on devices](#placing-models-on-devices) below.
+**The trick is placement.** On the farm, each barn would be a site with its own aggregator. In the example `inputJsonsFiles/DistributedConfig/dc_fl_hierarchical_1d_3c_4s_7w.json`, client `c1` hosts `w1`, `w2` **and** their aggregator `aggA`, and client `c2` hosts `w3`, `w4` and `aggB`. Messages between workers of the same client are delivered inside that client, without touching the network at all. See [Placing models on devices](#placing-models-on-devices) below.
 
 ---
 
@@ -85,13 +81,12 @@ Each aggregator aggregates its children, sends the sample-weighted result to the
 
 **Picture:** neighbours chatting over the fence. Nobody is in charge, yet news spreads through the whole street. Every few batches, each peer sends its model to its neighbours and blends its own model with the latest models it heard from them.
 
-```mermaid
-flowchart LR
-    P1["peer p1"] <--> P2["peer p2"]
-    P2 <--> P3["peer p3"]
-    P3 <--> P4["peer p4"]
-    P4 <--> P1
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/figures/models-collaborating-on-the-edge-3-dark.png">
+  <img src="images/figures/models-collaborating-on-the-edge-3-light.png" alt="Four peers p1 to p4 in a ring exchange models with their neighbours every mix_every_steps batches, with no server.">
+</picture>
+
+*Pattern 3, gossip: models spread one hop per exchange. Names as in the JSON below.*
 
 ```json
 {"name": "gossipRing", "paradigm": "gossip", "roles": {"peers": ["p1", "p2", "p3", "p4"]},
@@ -112,13 +107,12 @@ flowchart LR
 
 **Picture:** a panel of judges. Each judge trained on their own experience and never compares notes during training. On competition day, every judge scores the same performance and the chair combines the scores.
 
-```mermaid
-flowchart LR
-    M1["member m1"] --> F["fuser f"]
-    M2["member m2"] --> F
-    M3["member m3"] --> F
-    F --> OUT["fused prediction<br/>per batch"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/figures/models-collaborating-on-the-edge-4-dark.png">
+  <img src="images/figures/models-collaborating-on-the-edge-4-light.png" alt="Members m1, m2 and m3 send their predictions to the fuser f, which reports one fused prediction per batch; optionally each member receives only one tile of the image.">
+</picture>
+
+*Pattern 4, prediction fusion: only predictions travel, only at prediction time. Names as in the JSON below.*
 
 ```json
 {"name": "fusionVote", "paradigm": "fusion",
@@ -132,7 +126,9 @@ Members train independently. At prediction time, every member sends its predicti
 
 A member that sends nothing in a phase is waited for 30 seconds, then the batches are fused without it, so a missing member never blocks the phase.
 
-**Good for:** devices that see different views of the same scene (several cameras, several sensor types), and situations where weights must never leave a device. Only predictions travel, and only at prediction time. Fusion generalises the older "tiles" mode.
+**Good for:** devices that see different views of the same scene (several cameras, several sensor types), and situations where weights must never leave a device. Only predictions travel, and only at prediction time.
+
+**Tiles: one image, several small members.** Add a `tiles` section to a fusion collaboration and the source cuts every image into a grid of tiles, sending each member only its piece. Each member is then a small model on a small input, which suits weak edge devices, and the fuser's prediction sees the whole image. In the bundled example each of four members is right about half of the time and the fuser every time. This replaces the older offline "tiles" mode (`distributedSystemType` 7), which still works. See [Image Tiles and Fusion](Image-Tiles-and-Fusion).
 
 ---
 
@@ -144,6 +140,7 @@ A member that sends nothing in a phase is waited for 30 seconds, then the batche
 | Many devices grouped by site, expensive core links | `hierarchical` |
 | No central server, resilience to a single failure | `gossip` |
 | No weight sharing at all, combining different views | `fusion` |
+| Images too large for one small device | `fusion` with `tiles` |
 | Devices that disagree a lot (non-IID data) | `federated` or `hierarchical` with `fedprox`, or `fusion` |
 | Possibly faulty or malicious devices | `federated` with `median`, `trimmed_mean` or `krum` |
 
@@ -162,25 +159,25 @@ Where a worker lives decides which links its messages cross. A few rules of thum
 
 Collaboration messages travel in their own traffic class (`fl`) on every link, with a higher priority than data batches. They are retried on failure, and queue limits never drop them. The details are in [Transport Layer, Explained](Transport-Layer-Explained).
 
-**New in 1.7.2: router policies.** You can steer collaboration traffic with link costs, static routes and equal-cost multipath (ECMP), and check the resulting paths before running:
+**Steer the traffic with router policies.** Routers forward by the policy you choose: you can steer collaboration traffic with link costs, static routes and equal-cost multipath (ECMP), let routers fail over around a dead link, and check the resulting paths before running:
 
 ```bash
 python3 src_py/apiServer/router_policies.py dc.json conn.json
 ```
 
-It prints, per router, the next hop and path cost of every destination, so you can confirm that each aggregator is one hop from its children's router. After a run, compare `get_fl_communication_cost()` (bytes per round) with `get_link_stats()` (bytes per link): core links should carry about one update per aggregator per round. See [Router Policies](Router-Policies) and the "FL traffic and routing" section of [docs/DistributedLearning.md](https://github.com/leondavi/NErlNet/blob/release/1.7.2/docs/DistributedLearning.md#fl-traffic-and-routing).
+It prints, per router, the next hop and path cost of every destination, so you can confirm that each aggregator is one hop from its children's router. NerlDesigner shows the same tables in its router inspector and draws them on the canvas with the **Routes** overlay. After a run, `get_route_stats()` tells you which path each destination really took, and you can compare `get_fl_communication_cost()` (bytes per round) with `get_link_stats()` (bytes per link): core links should carry about one update per aggregator per round. See [Router Policies](Router-Policies) and the "FL traffic and routing" section of [docs/DistributedLearning.md](https://github.com/leondavi/NErlNet/blob/master/docs/DistributedLearning.md#fl-traffic-and-routing).
 
 ---
 
 ## Rehearse the edge on one computer
 
-You do not need a lab full of boards to see how a collaboration behaves on a poor network. The connection map accepts a `linksProperties` section that emulates latency, jitter, bandwidth, loss and queue size per link:
+You do not need a lab full of boards to see how a collaboration behaves on a poor network. The connection map accepts a `linksProperties` section that emulates latency, jitter, bandwidth, loss, queue size and outage windows per link:
 
 ```json
 "linksProperties": {
   "default": {"latencyMs": 0, "jitterMs": 0, "bandwidthKbps": 0, "lossPct": 0, "queuePkts": 0, "lossClasses": ["data"]},
-  "r1->c1":  {"latencyMs": 20},
-  "r1<->r2": {"bandwidthKbps": 1000}
+  "router_1->client_1":   {"latencyMs": 20},
+  "router_1<->router_2": {"bandwidthKbps": 1000}
 }
 ```
 
@@ -191,7 +188,14 @@ You do not need a lab full of boards to see how a collaboration behaves on a poo
 
 NerlDesigner edits these properties per link; see [NerlDesigner](NerlDesigner). How the emulation works is explained in [Transport Layer, Explained](Transport-Layer-Explained#rehearsing-bad-networks-link-emulation).
 
-Once the rehearsal looks right, move entities to real devices: give each device its real IPv4 address in the DC file and start Nerlnet on each machine. **New in 1.7.2:** `nerlnet discover` lists the Nerlnet devices on your LAN, and a running device accepts one experiment after another without a restart (sessions). See [docs/Discovery.md](https://github.com/leondavi/NErlNet/blob/release/1.7.2/docs/Discovery.md).
+Once the rehearsal looks right, move entities to real devices:
+
+1. Install the same Nerlnet release on each machine and start it with `nerlnet run daemon start`.
+2. Run `nerlnet discover` from your computer. Expected: one line per machine, with its address and version.
+3. Give each device its real IPv4 address in the DC file. NerlDesigner's **Discover hosts** panel can add or assign the machines it finds; NerlWorld's **Discover & map** step can point the devices of a run at discovered hosts without changing the file.
+4. Run the experiment. A running device accepts one experiment after another without a restart, so you can repeat the run or sweep its settings straight away.
+
+See [Installation and Setup](Installation-and-Setup#finding-devices-on-your-network) and [docs/Discovery.md](https://github.com/leondavi/NErlNet/blob/master/docs/Discovery.md).
 
 ---
 
@@ -206,13 +210,19 @@ All four examples run on one machine (`127.0.0.1`) with libtorch workers on a sy
 | `*_fl_gossip_ring_1d_2c_4s_4w.json` | Gossip ring, bfloat16 messages, shards partitioning |
 | `*_fl_fusion_1d_2c_3s_4w.json` | Fusion with soft voting |
 
+For image tiles, run [examples/tiles_fusion_synthetic](https://github.com/leondavi/NErlNet/tree/master/examples/tiles_fusion_synthetic) (see [Image Tiles and Fusion](Image-Tiles-and-Fusion)).
+
+**What you'll see:** for the three learning patterns, the Federated tab in NerlWorld (or `get_fl_rounds_df()` in Python) shows one row per round; for fusion, the fuser appears in the results next to its members, with its own accuracy.
+
+**If something looks off:** a collaboration that never starts usually means a worker named in `roles` does not exist or already belongs to another collaboration; validation names it. Rounds that crawl on an emulated link are expected: that is the cost you are measuring.
+
 Things to try:
 
 - Add a `linksProperties` entry with `"bandwidthKbps": 1000` on the link to the global server in the hierarchical example, and compare round durations with and without `compression`.
 - Change the gossip `topology.graph` from `ring` to `full` and watch how fast the peers agree.
 - Switch the fusion `strategy.name` from `sum_prob` to `majority`.
 
-## See also
+## Next steps
 
 - [Federated Learning, Explained](Federated-Learning-Explained)
 - [Transport Layer, Explained](Transport-Layer-Explained)
