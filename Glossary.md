@@ -45,6 +45,7 @@ All three files are documented key by key in [Configuration Files](Network-and-E
 | **Frequency** | How many batches per second a source sends. |
 | **`infraType`** | The worker backend of a model definition: `torch` (libtorch) or `onnx` (ONNX Runtime). |
 | **libtorch** | The C++ library behind PyTorch; one of the two worker backends. |
+| **Checkpoint** | A worker's saved model: `api.save_models()` writes it on the worker's device, `api.load_models()` or the train param `init_checkpoint` loads it. See [Python API](Python-API#saving-and-loading-models). |
 | **Loss** | The training error a worker reports for each batch (the loss of its last mini-batch); NerlWorld and the Python API plot it per worker. |
 | **`model_dtype`** | A training parameter that decides the precision of a worker's model parameters relative to the incoming data (for example `float32`, `float16`, `match_input`). See [Quantization and Wire Precision](Quantization-and-Wire-Precision). |
 | **NerlTensor** | Nerlnet's compact binary tensor format for batches, predictions and model weights, in `float32`, `float16`, `bfloat16`, `uint8` or `int8`. See [Nerlnet NIF Implementation](Nerlnet-NIF-Implementation). |
@@ -122,6 +123,7 @@ See [Statistics and Results](Statistics-and-Results).
 | **NerlDesigner** | The desktop app for designing clusters, workers, collaborations and experiment flows, with live validation. See [NerlDesigner](NerlDesigner). |
 | **NerlWorld** | The desktop app for preparing, running, monitoring and comparing experiments, locally or over SSH. See [NerlWorld](NerlWorld). |
 | **`nerlnet` command** | The command-line entry point: `install`, `doctor`, `status`, `upgrade`, `build`, `run`, `discover`, `test`, `jupyter`, `designer`, `world`, `uninstall`, `prune`, `env`, `migrate`. |
+| **Remote controller** | NerlWorld running on your computer while the main server and its API endpoint run on another host reached over SSH (1.7.3). See [Remote Controller](Remote-Controller). |
 | **Routes overlay** | A view in NerlDesigner that draws every entity's next hop towards one destination: solid next hops, dashed equal-cost candidates, dotted failover alternates. |
 | **Sweep** / **variant** | In NerlWorld, a variant is a copy of the experiment with some settings changed (for example wire precision or federated strategy); a sweep runs several variants one after another so you can compare them. |
 
@@ -138,6 +140,7 @@ See [Statistics and Results](Statistics-and-Results).
 | **Initiator** | The small HTTP server every running Nerlnet listens with on port 8484; it receives the experiment files, reports the device's status and ends sessions. |
 | **NIF** | Native Implemented Function: the Erlang mechanism Nerlnet uses to call its C++ code (libtorch, ONNX Runtime, NerlTensor). See [Nerlnet NIF Implementation](Nerlnet-NIF-Implementation). |
 | **Prefix** | Where the installer puts its files; `~/.local` by default (`--prefix`, `NERLNET_PREFIX`). |
+| **Run host** | On the main server's host, the process that owns a remote run. It is started detached from the SSH login, keeps every event in `events.ndjson`, and lets NerlWorld reattach after a dropped connection. |
 | **Runtime directory** | A private folder for the transient files of a running cluster (received JSON files, uploaded models, results, logs): `~/.cache/nerlnet/run` on Linux, `~/Library/Caches/nerlnet/run` on macOS, or `NERLNET_RUNTIME_DIR`. |
 | **Session** | One deployment of an experiment on the devices. Ending a session (NerlWorld's **End session**, `api.end_session()`, `POST /session/end`) tears the experiment down and leaves Nerlnet running, ready for the next one. |
 

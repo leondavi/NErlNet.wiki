@@ -4,6 +4,8 @@ You have an experiment, maybe one of the examples, maybe one you designed, and y
 
 It opens a folder of experiment files, starts Nerlnet on every machine (this one, or others over SSH), runs the experiment with live progress, and keeps every run with its results so you can compare them later. Use it whenever you want to run an experiment without writing code; use [NerlDesigner](NerlDesigner) when you want to change what the experiment is.
 
+Since 1.7.3 the main server can also run on another host while NerlWorld stays on your computer; that has its own page, [Remote Controller](Remote-Controller).
+
 This page follows the app from left to right: preparing a run, executing it, and reading the results. If you only want to run something now, [Your first run in four steps](#your-first-run-in-four-steps) is all you need.
 
 Under the hood, NerlWorld never re-implements the experiment protocol: for every run it drives the maintained Python ApiServer through a small bridge, exactly as the example notebooks do, and stores the configs, results and a reproducibility manifest of each run. It is written in Rust (egui), runs on Linux and macOS, and its source is in [src_rs/nerl_world](https://github.com/leondavi/NErlNet/tree/master/src_rs/nerl_world). NerlWorld replaces the removed NerlMonitor.
@@ -57,9 +59,9 @@ A NerlDesigner project folder works as a workspace as it is.
 
 ## Your first run in four steps
 
-The single-machine example ships a ready `nerlworld.json`, so it runs with one click. This takes a couple of minutes, most of it reading the screens:
+The single-machine example ships a ready `nerlworld.json`, so it runs with one click. This takes a couple of minutes, most of it reading the screens. NerlWorld also guides you through it: the Workspace step shows a **Your first experiment** checklist (Nerlnet is installed, open the example, run it, read the results) that ticks itself as you go, with a button for each step.
 
-1. Start Nerlnet as device `127.0.0.1` (or skip this and let NerlWorld start it, see [Execution: Cluster and sessions](#execution-cluster-and-sessions)):
+1. Start Nerlnet as device `127.0.0.1`, or skip this step: when Nerlnet is not running yet, the checklist's **Start Nerlnet & run** (and **Run experiment** itself) starts it on the devices NerlWorld manages first, with a progress card and Cancel:
 
    ```bash
    nerlnet run daemon start --device-ip 127.0.0.1
@@ -114,10 +116,10 @@ The layout fits small windows: cards, status bars and the sidebar shrink to fit,
 
 ## Prepare: Workspace
 
-Open a folder, create an empty workspace, or start from an example or your library.
+Open a folder, create an empty workspace, or start from an example or your library. On a fresh start this step also shows the **Your first experiment** checklist; hide it with **Hide**, and bring it back from the command palette (**Show the first-experiment checklist**).
 
 - **Open folder…** opens an existing workspace; **Create in…** with a name creates a new empty one.
-- **Start from an example** lists every folder under `examples/` (two levels deep) that holds a complete set. **Use →** copies its three JSON files into a new workspace under `~/NerlWorld`, so the repository stays clean.
+- **Start from an example** lists every folder under `examples/` (two levels deep) that holds a complete set, with the title from each example's README; the single-machine example carries a start-here badge. **Use →** copies its three JSON files into a new workspace under `~/NerlWorld`, so the repository stays clean.
 - **Your library** lists the complete folders found in your library folders (`json_dirs` in `~/.nerlnet/settings.json`, shared with NerlDesigner and the Python API server). Folders inside the checkout are copied first (**Use →**); others open in place (**Open →**).
 
 **Keep the example's settings.** **Use →** copies only the JSON files, not `nerlworld.json` or `data/`. To keep the launch mode and the CSV override of the single-machine example, open its folder directly: `nerlnet world examples/local_single_machine` (runs go to its git-ignored `results/`).
@@ -198,6 +200,8 @@ Doctor answers one question: is everything ready to run? When a run will not sta
 | Tools | NerlDesigner (for deep editing of configs) |
 
 Tick **problems only** to hide the checks that pass. The fix commands use the per-user installer (`./NerlnetInstall.sh`, no sudo). The command-line equivalent is `nerlnet doctor` (see [Troubleshooting](Troubleshooting)).
+
+**Main server connection** chooses where the main server and its API endpoint run: **This computer** (the default) or **SSH host**, with **Test connection** and the **Remote controller** checks. See [Remote Controller](Remote-Controller).
 
 **Settings:** the NErlNet repository, the Python interpreter for the bridge, **Reduce motion** (no glow pulses or moving particles) and the theme (Dark / Light).
 
@@ -333,7 +337,9 @@ Monitor keeps an eye on the cluster while it runs, which matters most for long r
 
 ### Runs
 
-Every run of the workspace: when, experiment, variant, status, duration and wire format, with **Open**, **+ Compare** and the run folder. A **Partial results** badge marks runs where a results chunk never reached the API server; the statistics then use the received batches only, and the Results LED turns amber.
+Every run of the workspace: when, experiment, variant, status (running, on the host, not finished, completed, failed), duration and wire format, with **Open**, **+ Compare** and the run folder. A **Partial results** badge marks runs where a results chunk never reached the API server; the statistics then use the received batches only, and the Results LED turns amber.
+
+**Remote runs.** When the main server runs on another host, **Runs › Remote runs** lists that host's runs (**Check the host**), so you can reattach to one, fetch its results or stop it, also after NerlWorld restarted. See [Remote Controller](Remote-Controller).
 
 ![Runs: the three runs of the example sweep](https://raw.githubusercontent.com/leondavi/NErlNet/master/website/assets/shots/nw-runs.webp)
 
@@ -362,7 +368,7 @@ This is the payoff. Pick a run (the newest is selected automatically). Each tab 
 
 ### Compare
 
-Add a sweep or single runs and set a target accuracy. Compare shows bars for accuracy, bytes on the wire and duration, plus training-loss and federated overlays (global accuracy per round when reported, otherwise the mean update norm). **Export CSV…** saves the table.
+Add a sweep or single runs (or press **Compare the latest N runs**) and set a target accuracy. Compare shows bars for accuracy, bytes on the wire and duration, plus training-loss and federated overlays (global accuracy per round when reported, otherwise the mean update norm). **Export CSV…** saves the table.
 
 ![Compare: the precision sweep side by side](https://raw.githubusercontent.com/leondavi/NErlNet/master/website/assets/shots/nw-compare.webp)
 
@@ -468,7 +474,7 @@ To script experiments without the GUI, use the Python ApiServer directly; see [P
 
 ## Keyboard shortcuts
 
-`Cmd` is `Ctrl` on Linux. The one to remember is `Cmd+Enter`, which runs the experiment from any step.
+`Cmd` is `Ctrl` on Linux. The one to remember is `Cmd+Enter`, which runs the experiment from any step. Two more save you hunting through menus: `Cmd+K` opens the **command palette** (run, start Nerlnet on the devices, open the beginner example, re-check the environment, jump to any step), and `Cmd+/` shows every shortcut.
 
 <details>
 <summary><b>All shortcuts</b></summary>
@@ -478,6 +484,8 @@ To script experiments without the GUI, use the Python ApiServer directly; see [P
 | `Cmd+1` · `Cmd+2` · `Cmd+3` | first step of Prepare · Execution · Results |
 | `Cmd+[` · `Cmd+]` | previous · next step (crosses sections) |
 | `Cmd+Enter` | Run experiment (needs a workspace, complete configs and no run in progress) |
+| `Cmd+K` | command palette |
+| `Cmd+/` | the shortcuts window |
 | `F5` | probe now (Machines & network) |
 | `Enter` / `Space` on a focused LED | pin its card |
 | `Esc` or click | skip the splash screen |
@@ -502,6 +510,7 @@ Most problems show up as an amber or red LED before or during a run. Hover it fi
 
 - [NerlDesigner](NerlDesigner) — change the topology, the models and the phases.
 - [Examples](Examples) — federated, routing, image tiles, ONNX, FP16 and multi-device configurations to run next.
+- [Remote Controller](Remote-Controller) — NerlWorld here, the main server on another host.
 - [Python API](Python-API) — the same flow from a script or notebook.
 - [Statistics and Results](Statistics-and-Results) — what the numbers in Results mean.
 - [Troubleshooting](Troubleshooting) — devices that never become ready, ports in use, Python problems.

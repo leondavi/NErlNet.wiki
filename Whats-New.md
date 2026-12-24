@@ -1,8 +1,67 @@
-# What's new in Nerlnet 1.7.2
+# What's new in Nerlnet
 
-You used Nerlnet 1.7.1, or you are about to try Nerlnet for the first time, and you want to know what this release changes for you. In short: Nerlnet 1.7.2 "Serotonin" is easier to install, lets one running cluster take experiment after experiment, puts routing under your control, teaches fusion to work with image tiles, and makes the numbers in your results match the textbook definitions.
+You used an earlier Nerlnet, or you are about to try it for the first time, and you want to know what the latest releases change for you. This page starts with **1.7.3** and then walks through **1.7.2**, the larger release it builds on. Each section says what changed, why it matters, and where to read more.
 
-Each section below says what changed, why it matters, and where to read more.
+The complete list of changes is in the [changelog](https://github.com/leondavi/NErlNet/blob/master/docs/CHANGELOG.md).
+
+## Nerlnet 1.7.3
+
+1.7.3 "Serotonin" lets you run NerlWorld on your computer while the main server runs on another host, makes the control plane and uploads much harder to break, and fixes a set of data-path, federated and transport problems found by reviewing the runtime. The apps also get friendlier for your first experiment.
+
+### NerlWorld with the main server on another host
+
+Say the devices and a strong machine sit in a lab, and you sit at home. NerlWorld can now run on your laptop while the main server and its API endpoint run on that machine, reached over SSH. NerlWorld starts `nerlnet bridge` on the host, uploads the models and the dataset once (cached by sha256, resumable, verified), streams the run to your screen and fetches the results into your local run folder, so Results, Compare and Export work unchanged.
+
+- **Runs survive the connection.** On the host each run belongs to a *run host* started detached from your SSH login. If your Wi-Fi drops, the run goes on; NerlWorld reconnects by itself (2 s up to 60 s between tries, for 30 minutes) and replays the events it missed.
+- **Detach, Reattach, Stop on host** on the Run page, and **Runs › Remote runs** after a restart, also for runs started from another computer.
+- **The Doctor helps you set it up:** Doctor › Main server connection › Test connection checks the login, Nerlnet and Python on the host, the main server address, the API port and a bridge round trip, and turns ssh errors into fixes.
+- Logins use your SSH keys only (`BatchMode=yes`); no password is asked or stored, and no secret goes on a command line.
+
+Read more: [Remote Controller](Remote-Controller).
+
+### Safer control plane and uploads
+
+- **Uploads cannot disturb a running session.** Experiment files and models sent to a device are received into a private staging folder and installed only when complete. A rejected or interrupted upload leaves the running session's files in place.
+- **One upload at a time** per device: a second one at the same moment gets `409 upload_in_progress`. A request may hold at most 256 parts and 16 GiB (`NERLNET_UPLOAD_MAX_PARTS`, `NERLNET_UPLOAD_MAX_TOTAL_MB`); above that the device answers `413`.
+- **The token fails closed.** If you protect a cluster with a token file and that file is empty or its first line is blank, the device now refuses control requests instead of quietly turning the check off. Secrets are compared as bytes and whole; a token file other users can read is reported.
+- **Remote input no longer crashes the main server**, logs cut a message at 64 K characters so a payload is never logged whole, error replies no longer show local paths, and a deployment message of a session that already ended no longer reaches the next session.
+- A source `frequency` of 0, a negative number or text is refused when the DC file is checked, instead of crashing the source when it starts.
+
+Read more: [Troubleshooting](Troubleshooting), [docs/Discovery.md](https://github.com/leondavi/NErlNet/blob/master/docs/Discovery.md).
+
+### Data path, federated learning and transport fixes
+
+- **Timeouts no longer hang a phase or leak credits.** A prediction batch that timed out no longer stops the worker's buffer, and its flow-control credit is returned once (each timeout used to cost the source a credit for good).
+- **Safer checkpoints.** A save is atomic, a checkpoint that does not fit the model leaves the model untouched, and a save or load requested while a worker is in degraded mode waits instead of blocking it.
+- **Federated parameters are checked before deploy.** Strategy parameters (for example FedProx `mu`, FedAvgM `momentum`, trimmed mean `beta`, Krum `f`, Multi-Krum `m`) and participation numbers are validated by the main server and the Python API with the same messages; a parameter the strategy does not use gets a warning. Bad values used to crash the coordinator or a client during the run.
+- **Federated, fusion and tiles fixes.** Hierarchical updates are rebuilt on the right base model, central differential privacy clips relative to the round base, hierarchical round records keep their role, FedProx keeps the right anchor after a rebase, and a fuser or gossip peer ignores predictions or models with other dimensions instead of crashing.
+- **Frame wire fixes for large and slow messages.** A large chunked message that is still arriving after 30 s is delivered instead of dropped, a router waits at most 5 s per forwarded request, failover also works on emulated links, and idle deliverers release their memory.
+
+Read more: [Federated Learning Explained](Federated-Learning-Explained), [Transport Layer Explained](Transport-Layer-Explained).
+
+### Friendlier apps
+
+- **NerlWorld:** a "Your first experiment" checklist on the Workspace step that ticks itself as you go; **Start Nerlnet & run** starts Nerlnet on the managed devices when they are not running yet; a command palette (`Cmd+K`, `Ctrl+K` on Linux) and a shortcuts window (`Cmd+/`); Results opens the newest run, and Compare offers "Compare the latest N runs".
+- **NerlDesigner:** a first-cluster checklist, **Run in NerlWorld** first on the Run page and after a clean validation, and a Help menu that links this wiki.
+- **Both apps:** small help buttons that explain a setting on hover and open the matching wiki page.
+- **Fixed:** NerlDesigner offered federated strategy parameter names the runtime never reads (`server_momentum`, `trim_ratio`, `multi_k`). It now writes `momentum`, `beta` and `m`, renames the old names when it loads a file (with a note), and validates strategy and participation parameters with the runtime's rules.
+
+The website also has a new interactive [state machines page](https://leondavi.github.io/NErlNet/state-machines.html): one phase across the main server, source, client and worker on a shared timeline you can play or step through.
+
+Read more: [NerlWorld](NerlWorld), [NerlDesigner](NerlDesigner).
+
+### Upgrading from 1.7.2
+
+1. Update every device: `nerlnet upgrade` (or the one-line install with `--version v1.7.3`). **What you'll see:** `nerlnet --version` prints `nerlnet 1.7.3 (Serotonin)`.
+2. If NerlDesigner wrote your collaborations, open and save them once: the strategy parameter names are corrected for you. Check the validation warnings for parameters a strategy does not use.
+3. If you use a token file, make sure its first line holds the secret: an empty file now refuses control requests.
+4. Check that every source has a positive `frequency`.
+
+---
+
+## Nerlnet 1.7.2
+
+1.7.2 "Serotonin" is easier to install, lets one running cluster take experiment after experiment, puts routing under your control, teaches fusion to work with image tiles, and makes the numbers in your results match the textbook definitions. Late in the release it also made the faster frame wire the default and reworked the data path.
 
 If you are upgrading from 1.7.1, read [Upgrading from 1.7.1](#upgrading-from-171) at the end: there is one renamed script and one change in how accuracy is computed.
 
@@ -13,7 +72,7 @@ If you are upgrading from 1.7.1, read [Upgrading from 1.7.1](#upgrading-from-171
 
 *Nerlnet 1.7.2 at a glance.*
 
-## Installing in one line
+### Installing in one line
 
 Installing Nerlnet used to mean cloning, reading options and choosing backends yourself, and guessing which libtorch build matches your GPU. Now one command does it on macOS, Debian and Ubuntu:
 
@@ -28,7 +87,7 @@ curl -fsSL https://leondavi.github.io/NErlNet/install.sh | bash
 
 Read more: [Installation and Setup](Installation-and-Setup).
 
-## Many experiments on one start, and finding devices on your LAN
+### Many experiments on one start, and finding devices on your LAN
 
 Before 1.7.2, a running Nerlnet took one experiment; for the next one you restarted it on every device. With five devices and a sweep of ten variants, that was a lot of restarting. Now each deployment is a **session**. When an experiment ends, the devices tear it down (entities, links, models) and wait for the next one, while Nerlnet keeps running.
 
@@ -42,7 +101,7 @@ The API endpoint is now shown as part of the main server in both apps: placing o
 
 Read more: [Nerlnet App Flow](Nerlnet-App-Flow), [Python API](Python-API), [Troubleshooting](Troubleshooting#several-machines).
 
-## Router policies
+### Router policies
 
 With several routers there are often several paths between a source and a worker. Until now every router sent everything down the shortest one, so a parallel link could sit idle and one broken cable could stall a run. Each router now follows a **policy** you choose, and the runtime forwards by it:
 
@@ -57,7 +116,7 @@ Everything is validated before deployment, with the same messages in the Erlang 
 
 Read more: [Router Policies](Router-Policies).
 
-## Image tiles on fusion collaborations
+### Image tiles on fusion collaborations
 
 Say a camera image is too much for one small board, but you have four boards. A fusion collaboration can now cut every image into **tiles**. Each member worker learns from one tile, so a small device runs a small model on a small input, and the fuser combines the members' predictions into one that sees the whole image. The source cuts the tiles for every sending policy and for CSV as well as live camera sources. The fused prediction appears in the results as a regular worker.
 
@@ -65,7 +124,7 @@ The new example `examples/tiles_fusion_synthetic` cuts 16x16 images into four ti
 
 Read more: [Image Tiles and Fusion](Image-Tiles-and-Fusion).
 
-## Results you can trust
+### Results you can trust
 
 If you report Nerlnet results in a paper or a thesis, this section matters most. The prediction statistics were checked against scikit-learn and corrected where they differed:
 
@@ -77,14 +136,14 @@ If you report Nerlnet results in a paper or a thesis, this section matters most.
 
 Read more: [Statistics and Results](Statistics-and-Results).
 
-## Federated learning
+### Federated learning
 
 - **FedProx works with libtorch workers.** The proximal term is applied on every optimizer update. Before 1.7.2, libtorch workers ignored `fedprox_mu`, so FedProx behaved exactly like FedAvg; rerun older FedProx comparisons if they used libtorch workers.
 - Federated messages that are malformed or carry non-finite numbers are rejected instead of crashing the coordinator or a client.
 
 Read more: [Federated Learning Explained](Federated-Learning-Explained).
 
-## Redesigned desktop apps
+### Redesigned desktop apps
 
 NerlDesigner and NerlWorld share a new look for the cluster:
 
@@ -99,7 +158,7 @@ NerlDesigner and NerlWorld share a new look for the cluster:
 
 Read more: [NerlDesigner](NerlDesigner), [NerlWorld](NerlWorld).
 
-## Faster and sturdier
+### Faster and sturdier
 
 Most of this work is invisible, which is the point: you should notice fewer surprises on long or busy runs.
 
@@ -109,7 +168,20 @@ Most of this work is invisible, which is the point: you should notice fewer surp
 
 Read more: [Transport Layer Explained](Transport-Layer-Explained).
 
-## Upgrading from 1.7.1
+### The frame wire by default, and a faster data path
+
+- **The frame wire is the default.** A DC file without a `transport.wire` setting now sends binary NerlFrames: small messages are coalesced, large ones are chunked so control messages are not stuck behind them, and any entity can forward. In the transport benchmark it carried 9.6x more 1 KB messages per second than the legacy wire, and router failover works without further settings. Set `"transport": {"wire": "legacy"}` to keep the old behaviour; only clusters with devices older than 1.7 need it.
+- **Sources keep their frequency.** 100 Hz is now 100.0 Hz (it was 91 Hz), and 1000 Hz is 1000 Hz (it was 500 Hz).
+- **Flow control that follows the workers.** With `flowControl.enabled`, a client returns credits when its workers are done with a batch, so no batch is dropped and the source slows to what the workers can do. It stays off by default; turn it on for CSV sources.
+- **Several torch workers on one node share the CPU** fairly: 1.4x to 2.8x more samples per second with 4 to 8 workers.
+- **Model checkpoints.** `api.save_models()` and `api.load_models()` save and load the workers' models on their devices; the train param `init_checkpoint` starts a worker from saved weights.
+- **Shuffle each epoch.** `nerlnetSettings.shuffleEachEpoch` sends a CSV source's batches in a new, reproducible order every training epoch.
+- **Errors you can act on.** Configuration mistakes are reported with their JSON path before deploying, a failed deployment raises `NerlnetMainServerError` at once instead of after a timeout, and `GET /status` reports `health`.
+- **Safer on a shared LAN.** Optional token and allow-list for control requests, upload size limits, and a cap on names per deployment.
+
+Read more: [Transport Layer Explained](Transport-Layer-Explained), [Python API](Python-API), [docs/DataPath.md](https://github.com/leondavi/NErlNet/blob/master/docs/DataPath.md).
+
+### Upgrading from 1.7.1
 
 Upgrading takes a few minutes per device. The steps below are in the order you will meet them.
 
@@ -119,10 +191,11 @@ Upgrading takes a few minutes per device. The steps below are in the order you w
 4. If you compared FedProx with FedAvg on libtorch workers, rerun the comparison.
 5. Drop daemon restarts between experiments from your scripts; end the session instead (`api.end_session()`), or let NerlWorld do it.
 
-Devices older than 1.7.2 ignore the new routing settings and reject link outage windows, so run the same release everywhere. The complete list of changes is in the [changelog](https://github.com/leondavi/NErlNet/blob/master/docs/CHANGELOG.md).
+Devices older than 1.7.2 ignore the new routing settings and reject link outage windows, so run the same release everywhere.
 
 ## Next steps
 
-- [Quick Start](Quick-Start): try 1.7.2 on your own computer
-- [Router Policies](Router-Policies) and [Image Tiles and Fusion](Image-Tiles-and-Fusion): the two largest new features
+- [Quick Start](Quick-Start): try Nerlnet on your own computer
+- [Remote Controller](Remote-Controller): the largest change in 1.7.3
+- [Router Policies](Router-Policies) and [Image Tiles and Fusion](Image-Tiles-and-Fusion): the largest changes in 1.7.2
 - [Home](Home)

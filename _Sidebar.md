@@ -1,10 +1,10 @@
 <p align="center"><a href="https://github.com/leondavi/NErlNet/wiki"><img src="https://raw.githubusercontent.com/leondavi/NErlNet/master/src_rs/assets/nerlnet_logo_card.png" width="130" alt="Nerlnet"></a></p>
 
-<p align="center"><b>Nerlnet 1.7.2 wiki</b><br><a href="https://leondavi.github.io/NErlNet/">Website</a> · <a href="https://github.com/leondavi/NErlNet">Repository</a></p>
+<p align="center"><b>Nerlnet 1.7.3 wiki</b><br><a href="https://leondavi.github.io/NErlNet/">Website</a> · <a href="https://github.com/leondavi/NErlNet">Repository</a></p>
 
 **Start here**
 - [Home](Home)
-- [What's new in 1.7.2](Whats-New)
+- [What's new](Whats-New)
 - [Installation and Setup](Installation-and-Setup)
 - [Quick Start](Quick-Start)
 - [Troubleshooting](Troubleshooting)
@@ -14,6 +14,7 @@
 **Using Nerlnet**
 - [NerlDesigner](NerlDesigner)
 - [NerlWorld](NerlWorld)
+- [Remote Controller](Remote-Controller)
 - [Examples](Examples)
 - [Python API](Python-API)
 

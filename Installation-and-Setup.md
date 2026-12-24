@@ -277,6 +277,7 @@ Day to day you will mostly type four commands: `nerlnet run daemon start`, `nerl
 | `nerlnet build` | build the native libraries |
 | `nerlnet run ...` | run Nerlnet on this device (`nerlnet run daemon start`) |
 | `nerlnet discover` | find the Nerlnet devices on your LAN |
+| `nerlnet bridge` | the NerlWorld bridge on this host: NerlWorld starts it over SSH when the main server runs here ([Remote Controller](Remote-Controller)); `nerlnet bridge probe --json` prints what NerlWorld checks |
 | `nerlnet world [folder]` | open NerlWorld |
 | `nerlnet designer [folder]` | open NerlDesigner |
 | `nerlnet jupyter` | launch JupyterLab with the Nerlnet API |

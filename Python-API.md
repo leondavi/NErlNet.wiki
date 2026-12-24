@@ -220,6 +220,29 @@ prediction_stats.get_missed_batches()                       # did every batch ar
 
 The fuser of a fusion collaboration appears in these results like any other worker. For legacy offline tiles (`distributedSystemType` 7), use `api.get_experiment_flow(name).generate_stats_tiles()`.
 
+## Saving and loading models
+
+Say you trained for an hour and want to keep the result, or start the next experiment from it instead of from scratch. Every worker can save its model on its own device and load it back:
+
+```python
+report = api.save_models()                                  # every worker -> <runtime>/checkpoints/<experiment>/<worker>.pt
+api.save_models(["worker_1"], directory="exp1")             # one worker  -> <runtime>/checkpoints/exp1/worker_1.pt
+api.load_models(directory="exp1")                           # load the saved weights back (libtorch workers)
+```
+
+**What you'll see:** a report per call, `{"request", "op", "dir", "results": {worker: {"ok": True, "path": ...} | {"ok": False, "error": ...}}, "missing": [...]}`. `missing` lists workers that did not answer in time; with no report at all you get `NerlnetTimeoutError`.
+
+A few things to know:
+
+- A worker saves or loads between two batches, so during a phase the request waits for the batch in progress.
+- libtorch workers write `<worker>.pt` and can load it back. ONNX Runtime workers write `<worker>.onnx` with the trained weights; to use it, start the worker from that file with `model_path`.
+- The optimizer state is not saved, so the optimizer starts fresh after a load.
+- To start the workers of a **new** experiment from saved weights, set the train param `init_checkpoint`, for example `"init_checkpoint": "exp1/worker_1.pt"`. A worker whose checkpoint cannot be read does not start.
+- Each device decides where files may go: a relative `directory` lands under its `<runtime>/checkpoints`; an absolute one only below the runtime or state directory, or a directory the device's owner listed in `NERLNET_CHECKPOINT_DIRS`. Anything else is refused.
+- Saves are atomic, and a checkpoint that does not fit the model leaves the model untouched (since 1.7.3).
+
+Details: [docs/DataPath.md](https://github.com/leondavi/NErlNet/blob/master/docs/DataPath.md#model-checkpoints).
+
 ## Timeouts, errors and stopping
 
 Every wait of the API has a timeout. Raise one when a step legitimately takes long (for example sending a large dataset):
@@ -239,7 +262,7 @@ Errors are subclasses of `NerlnetError` (`src_py/apiServer/nerl_errors.py`). Whe
 | `NerlnetConfigError` | `initialization()` found configuration errors. Read the attached report; each message names the key to fix. |
 | `NerlnetPhaseError` | A phase failed in `run_all_experiment_phases()`. `partial_stats` holds the phases that completed; check the device logs (`nerlnet run daemon logs`). |
 | `NerlnetTimeoutError` | A step did not complete in time. Check that every device runs Nerlnet, or raise the timeout with `set_timeouts()`. |
-| `NerlnetMainServerError` | The main server reported an error. The message says which. |
+| `NerlnetMainServerError` | The main server reported an error, for example a device that failed to deploy or could not be reached during `send_jsons_to_devices()`. The message names the device and the reason, at once instead of after a timeout. |
 | `NerlnetAbortedError` | A wait was aborted by `terminate()`. |
 | `NerlnetTransportError`, `NerlnetHttpError` | The main server or a device could not be reached, or answered with an HTTP error. Check addresses, ports and firewalls (port 8484 and the entity ports). |
 

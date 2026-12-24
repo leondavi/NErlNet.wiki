@@ -228,6 +228,42 @@ Since 1.7.2, accuracy is the share of correctly classified samples, the same as 
 
 </details>
 
+## Uploads and access control
+
+<details>
+<summary><b>Sending the experiment files fails with <code>409 upload_in_progress</code></b></summary>
+
+Another upload to the same device was still running: since 1.7.3 a device accepts one `/sendJsons` at a time, so two experiments can never mix their files. This usually means two notebooks, or a notebook and NerlWorld, deployed at the same moment. Wait for the other upload to finish (or stop that client), then send again. The running session is not affected: uploads are staged and installed only when complete.
+
+</details>
+
+<details>
+<summary><b>Sending the experiment files fails with <code>413</code></b></summary>
+
+The upload is larger than the device allows. The limits are 256 parts and 16 GiB per request (`NERLNET_UPLOAD_MAX_PARTS`, `NERLNET_UPLOAD_MAX_TOTAL_MB`), 8 GiB per model file (`NERLNET_UPLOAD_MAX_FILE_MB`), 16 MiB per dc or conn JSON and 64 KiB per other form field. A huge model or a very large DC file is the usual cause. If the size is expected, the device's owner can raise the limits in the environment Nerlnet is started with; a rejected upload leaves the running session's files in place.
+
+</details>
+
+<details>
+<summary><b>Every control request answers <code>401 {"error":"token_required"}</code></b></summary>
+
+The device protects its control requests (`/sendJsons`, `/reset`, `/session/end`, the main server's `/restart`) with a shared token, and the request did not carry the right one. Check, in order:
+
+- The ApiServer or NerlWorld has the same secret: `NERLNET_TOKEN` in the environment of the Python process, or the token file in NerlWorld's Doctor settings.
+- The token file is readable and its **first line** holds the secret. Since 1.7.3, a token file that is empty, unreadable or starts with a blank line makes the device refuse every control request instead of silently switching the check off. The device log says `holds no usable secret` in that case.
+- A secret is compared as bytes, with blanks around it removed. Secrets up to 4096 bytes work.
+
+`403 {"error":"source_not_allowed"}` instead means the request came from an address outside `NERLNET_CONTROL_ALLOW`. Details: [docs/Discovery.md](https://github.com/leondavi/NErlNet/blob/master/docs/Discovery.md).
+
+</details>
+
+<details>
+<summary><b>"frequency must be a positive integer"</b></summary>
+
+A source in the DC file has a `frequency` of 0, a negative number or text. Since 1.7.3 this is refused when the file is checked (it used to crash the source when it started). Give every source a positive number of batches per second.
+
+</details>
+
 ## Desktop apps
 
 <details>
@@ -248,6 +284,13 @@ The tools list the `dc_*.json`, `conn_*.json` and `exp_*.json` files found under
 <summary><b>The NerlWorld network map shows no traffic on router links</b></summary>
 
 Per-link and router counters arrive with the communication statistics the main server reports. Check that every device runs 1.7.2, and remember that `route.*` counters are kept only on routers with policy 1 (ECMP) or with `nerlnetSettings.routing.routeStats` set to true. See [Router Policies](Router-Policies#statistics).
+
+</details>
+
+<details>
+<summary><b>NerlWorld with the main server on another host: the connection fails, or a run is "busy"</b></summary>
+
+Open Doctor › Main server connection and press **Test connection**: each failed check shows its fix. The common cases: *refused the SSH login* (run `ssh-copy-id user@host`), *Nerlnet was not found* or *no remote-controller support* (install or `nerlnet upgrade` Nerlnet 1.7.3 on the host), *API endpoint … not an address of the host* (give the main server's device the host's IPv4 address), and *busy: run X started at T from H* (another run holds the host; wait, reattach from Runs › Remote runs, or `nerlnet bridge kill X` on the host). If the Run page says *Connection lost – reconnecting*, the run goes on on the host and NerlWorld reconnects by itself. See [Remote Controller](Remote-Controller).
 
 </details>
 

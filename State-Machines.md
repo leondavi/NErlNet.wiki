@@ -4,7 +4,9 @@ You pressed **Run experiment**, and the progress bar has been sitting on "phase 
 
 Every Nerlnet entity is a small Erlang process, and at any moment it is in exactly one **state**: waiting, loading data, streaming, training, waiting for a model. A state tells you what the entity is doing right now and what it is waiting for next. Once you know the states, logs, timeouts and NerlWorld's progress indicators start to read like a story.
 
-You do not need this page to run experiments. It is for the moment you want to understand what is going on underneath. Every figure is drawn from the code of release 1.7.2.
+You do not need this page to run experiments. It is for the moment you want to understand what is going on underneath. Every figure is drawn from the code of release 1.7.2; the 1.7.3 fixes did not change the states.
+
+Prefer to watch it move? The website has an [interactive version](https://leondavi.github.io/NErlNet/state-machines.html): one phase across the main server, source, client and worker on a shared timeline that you can play or step through, with the real message names.
 
 **What you will find here**
 

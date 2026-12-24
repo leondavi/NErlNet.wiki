@@ -85,6 +85,12 @@ The repository ships experiments from a single machine up to a 13-device study (
 ### Do I need to restart Nerlnet between experiments?
 No, not since 1.7.2. Each deployment is a *session*. When an experiment ends, the devices tear it down and wait for the next one, so you can run experiment after experiment, or a whole sweep, on one start. NerlWorld ends the session after each run for you; from Python, call `api.end_session()` or `api.set_auto_end_session(True)`. With 1.7.1 devices you still need `nerlnet run daemon restart` between experiments. See [Nerlnet App Flow](Nerlnet-App-Flow).
 
+### Can I run NerlWorld on my laptop while the main server runs somewhere else?
+Yes, since 1.7.3. NerlWorld logs in to the main server's host over SSH (with your key, never a password), starts `nerlnet bridge` there, uploads the inputs once and fetches the results back. The run belongs to the host, so it keeps going if your connection drops or you close NerlWorld, and you can reattach later. See [Remote Controller](Remote-Controller).
+
+### Can I save a trained model and continue later?
+Yes. `api.save_models()` saves every worker's model on its device and `api.load_models()` loads it back (libtorch workers); the train param `init_checkpoint` starts the workers of a new experiment from saved weights. See [Python API](Python-API#saving-and-loading-models).
+
 ### How do the devices know which part of the cluster they are?
 Each device looks up its own IPv4 address in the distributed config. Give it with `--device-ip`, or list your network prefix (for example `192.168.`) in `config/subnets.nerlconfig`. For single-machine experiments use `--device-ip 127.0.0.1`.
 

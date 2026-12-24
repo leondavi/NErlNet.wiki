@@ -111,6 +111,8 @@ Most people need only three of them:
 
 </details>
 
+Since 1.7.3 these parameters, and the participation numbers, are checked before anything is deployed, by the main server, the Python API and NerlDesigner with the same messages; a parameter the strategy does not use gets a warning. Bad values used to crash the coordinator or a client during the run.
+
 Robust strategies (`median`, `trimmed_mean`, `krum`, `multi_krum`) count every update once and ignore `weighting`. Krum needs more than 2f + 2 updates; otherwise the round falls back to the median and says so in the report.
 
 **FedProx and backends.** The proximal "leash" is applied inside libtorch workers through the train parameter `fedprox_mu`, which the client sets from `strategy.params.mu`. libtorch workers apply it on every optimizer update, pulling the weights toward the global model received at the start of the round. Before 1.7.2 they ignored `fedprox_mu`, so FedProx behaved exactly like FedAvg; rerun older FedProx comparisons that used libtorch workers. ONNX Runtime workers train with plain FedAvg (validation warns about this).

@@ -20,7 +20,7 @@ You describe a cluster: the devices, the data sources, the routers between them 
 
 This wiki takes you from installing Nerlnet to running your first experiment in a few minutes, then to designing your own clusters and understanding the ideas behind distributed and federated learning. You do not need to know Erlang, and you do not need several machines to start.
 
-This wiki documents **Nerlnet 1.7.2 "Serotonin"**. New here after an upgrade? Start with [What's new in 1.7.2](Whats-New).
+This wiki documents **Nerlnet 1.7.3 "Serotonin"**. New here after an upgrade? Start with [What's new](Whats-New).
 
 ## Who Nerlnet is for
 
@@ -87,7 +87,7 @@ Pick the row that matches what you want to do.
 ### Start here
 | Page | Read it when you want to... |
 |---|---|
-| [What's new in 1.7.2](Whats-New) | see what changed in this release and how to upgrade |
+| [What's new](Whats-New) | see what changed in 1.7.3 and 1.7.2, and how to upgrade |
 | [Installation and Setup](Installation-and-Setup) | install, check, upgrade or remove Nerlnet |
 | [Quick Start](Quick-Start) | run a complete experiment on one computer |
 | [Troubleshooting](Troubleshooting) | fix an installation or run that does not work |
@@ -99,6 +99,7 @@ Pick the row that matches what you want to do.
 |---|---|
 | [NerlDesigner](NerlDesigner) | design clusters, workers, routing and experiments visually, with validation |
 | [NerlWorld](NerlWorld) | find your devices, run experiments locally or over SSH, monitor them and compare results |
+| [Remote Controller](Remote-Controller) | run NerlWorld on your computer while the main server runs on another host |
 | [Examples](Examples) | pick a ready-made experiment to start from |
 | [Python API](Python-API) | drive experiments from a script or notebook |
 
@@ -141,7 +142,8 @@ Pick the row that matches what you want to do.
 
 ## Coming from an older version?
 
-- **From 1.7.1:** `NerlnetBuild.sh` is now `nerlnet build`, accuracy is the share of correctly classified samples, and Nerlnet no longer needs a restart between experiments. See [What's new in 1.7.2](Whats-New#upgrading-from-171).
+- **From 1.7.2:** NerlWorld can drive a main server on another host over SSH, uploads and tokens are stricter, and NerlDesigner writes the federated parameter names the runtime reads. See [What's new](Whats-New#upgrading-from-172).
+- **From 1.7.1:** `NerlnetBuild.sh` is now `nerlnet build`, accuracy is the share of correctly classified samples, and Nerlnet no longer needs a restart between experiments. See [What's new](Whats-New#upgrading-from-171).
 - **NerlMonitor** was removed: NerlWorld monitors running experiments.
 - **OpenNN workers** were removed: legacy worker definitions are converted to libtorch models automatically. See [Workers](Generic-Worker).
 - The **system-wide link** under `/usr/local/lib/nerlnet-lib` is no longer used, and Nerlnet itself never needs `sudo`. See [Installation and Setup](Installation-and-Setup#migrating-from-nerlnet-16-and-older).
@@ -158,7 +160,7 @@ Pick the row that matches what you want to do.
   @software{Leon_NErlNet,
     author  = {Leon, David and Ben-Shimol, Yehuda},
     title   = {{NErlNet}},
-    version = {1.7.2},
+    version = {1.7.3},
     year    = {2026},
     url     = {https://github.com/leondavi/NErlNet}
   }
@@ -170,5 +172,5 @@ Nerlnet is developed by **David Leon**, **Dr. Yehuda Ben-Shimol**, and the commu
 
 - [Installation and Setup](Installation-and-Setup)
 - [Quick Start](Quick-Start)
-- [What's new in 1.7.2](Whats-New)
+- [What's new](Whats-New)
 - [Distributed Machine Learning Explained](Distributed-Machine-Learning-Explained)

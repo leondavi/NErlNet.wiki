@@ -70,6 +70,8 @@ xattr -dr com.apple.quarantine ~/Applications/NerlDesigner.app
 
 The quickest way to learn NerlDesigner is to open a working project and poke at it. Nothing you do here changes the example files until you save.
 
+On a fresh start, the Overview page shows a **Your first cluster** checklist that ticks itself as you go: place devices, entities and workers (open an example, use the FL wizard, or add them by hand); describe the experiment; fix what validation finds; save and run it in NerlWorld. Each item has a button that takes you there. Hide it when you no longer need it; the View menu brings it back.
+
 1. Run `nerlnet designer examples/local_single_machine`.
 
    **What you'll see:** the Cluster page shows one device frame, `local` at `127.0.0.1`, holding the main server, `router_1`, `source_1`, `source_2`, `client_1` and `client_2`, with four small worker spheres under the clients.
@@ -84,6 +86,8 @@ The quickest way to learn NerlDesigner is to open a working project and poke at 
    **What you'll see:** NerlWorld opens the same folder, ready to run.
 
 That is the whole loop: design, check, run. Everything below adds detail to one of those three steps.
+
+**Help is never far.** Many settings have a small help button: hover it for a short explanation, click it to open the matching page of this wiki. The **Help** menu links the wiki and the command palette.
 
 ## The window, projects and library folders
 
@@ -320,6 +324,8 @@ Applying replaces the DC, the connection map and the experiment of the project (
 
 **What the wizard creates**, with readable names: devices `device_1…device_N`; router `router_1` (plus `router_2…` for a two-level tree); a client `server_client` hosting the coordinator worker (`fed_server` for federated, `global_server` for hierarchical, `fuser` for fusion); clients `client_1…client_N` with their workers (`worker_1…`, or `worker_1_1…` with several workers per client); sources `source_1…source_N`; for hierarchical, `aggregator_1…` on `aggregator_client_1…`; one collaboration; and an experiment with a training and a prediction phase.
 
+**Strategy parameters** use the names the runtime reads: `server_lr` and `momentum` (FedAvgM), `beta` (trimmed mean), `f` (Krum), `f` and `m` (Multi-Krum), `server_lr`, `beta1`, `beta2` and `tau` (FedAdam, FedYogi, FedAdagrad) and `mu` (FedProx). NerlDesigner validates them, and the participation numbers, with the runtime's rules and messages. Older files written with `server_momentum`, `trim_ratio` or `multi_k`, names the runtime never read, are renamed when you open them, with a note.
+
 The collaboration is drawn as a hull around its members; select it to edit it in the inspector. You can also add collaborations by hand with **Add › Collaboration**. When a project still uses legacy distributed-system types, **Convert legacy FL → collaborations** appears in the toolbar.
 
 **Image tiles.** The **Image tiles · fusion** recipe builds one shared source, four members that each learn from an 8x8 tile, and a fuser. For any fusion collaboration, the inspector has an **Image tiles** group: you set the image size (C×H×W), the grid (rows × columns), the overlap and, if you like, which tile each member takes. It shows the tile size, the `input_tensor_shape` each member should have, and a live preview of the tiles over the image, with each member's name on its tile. A tile no member takes is drawn in amber, and if the section is invalid you see the validation message right there. The experiment plan counts only the tile each member receives, so the planned bytes shrink accordingly. A project that still uses the older offline tiles (`distributedSystemType` 7) gets a toolbar action, **Convert legacy tiles → fusion with tiles**, which turns each tile group into a fusion collaboration with a generated fuser and, when the tile shape is known, a `tiles` section. The ideas: [Image Tiles and Fusion](Image-Tiles-and-Fusion).
@@ -505,7 +511,7 @@ NerlDesigner checks all documents together whenever the project changes, so you 
 
 ## Run in NerlWorld
 
-1. Press **Run in NerlWorld** in the top bar (also in the File menu and the command palette). The project is saved first; a never-saved project asks for a folder.
+1. Press **Run in NerlWorld** in the top bar (also in the File menu, the command palette, first on the Run page, and in the Validation page once everything checks out). The project is saved first; a never-saved project asks for a folder.
 
    **What you'll see:** NerlWorld opens the project folder as its workspace in a separate process, so closing NerlDesigner does not close it. Continue with the [NerlWorld](NerlWorld) guide.
 2. **Edit while you run.** NerlWorld's Setup step has **Open in NerlDesigner**. After saving in NerlDesigner, press **Revert** in NerlWorld to reload the files.
