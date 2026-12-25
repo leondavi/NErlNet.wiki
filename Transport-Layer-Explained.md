@@ -14,6 +14,7 @@ You do not need any of this to run your first experiment: the defaults are sensi
 - What back-pressure and credits are, and why they keep a cluster healthy.
 - How to emulate a slow, lossy edge network on one computer.
 - Which statistics tell you what happened on each link, and how router policies choose the path.
+- How the API endpoint and the main server talk to each other, and what changed there in 1.7.4.
 
 ---
 
@@ -184,7 +185,7 @@ With several routers there is often more than one way from a source to a worker.
 - **Policy `"1"`, equal-cost multipath (ECMP)**: when two neighbours are equally good, different destinations are spread over both, deterministically. Each destination still has one fixed path, so ordering holds. On a ring of four routers, two clients on the far side are reached through both halves.
 - **Link costs** (`routing.linkCosts` in the conn file): make a slow link expensive so traffic avoids it. Costs are directed, so uplink and downlink can differ.
 - **Static routes** (`routing.staticRoutes`): pin the next hop of one destination on one router.
-- **TTL** (`nerlnetSettings.routing.ttl`): the hop limit new frames start with; validation rejects a TTL shorter than the longest forwarding path.
+- **TTL** (`nerlnetSettings.routing.ttl`): the hop limit new frames start with; validation rejects a TTL shorter than the longest forwarding path. Since 1.7.4, with failover on, it also warns when a frame rerouted around a failed link could run out of hops on the longer detour, and names the minimum TTL.
 - **Router QoS** (`qos` on a router: class weights, head-drop, maximum queueing delay) and **failover** (detour around a dead link through a precomputed loop-free alternate, frame wire only).
 
 ```json
@@ -195,6 +196,22 @@ With several routers there is often more than one way from a source to a worker.
 ```
 
 Validation runs before every deployment, with the same messages in the runtime, the Python API (`python3 src_py/apiServer/router_policies.py dc.json conn.json` prints every routing table) and NerlDesigner. Weighted ECMP (`nextHopWeights`) is planned: validated, not applied yet. The whole story, with a worked example: [Router Policies](Router-Policies).
+
+---
+
+## Between the API endpoint and the main server
+
+The entities talk to each other over the links described above. One conversation is different: the Python `ApiServer` (the API endpoint) uploads the source data to the main server, tells it which phase to run, and receives every ack and every chunk of results back. Release 1.7.4 reviewed this link end to end, with a benchmark and fault injection on a real node. You change nothing to benefit; here is what it does now.
+
+- **Faster uploads.** Each source's CSV piece is compressed with zlib level 1 by default, and the next piece is read and compressed in the background while the current one is sent. 201 MB over 1 Gb/s took about 10 s in 1.7.3 and takes under 2 s in 1.7.4. On a link slower than about 1 MB/s, a higher level saves more: set `NERLNET_CSV_ZLIB_LEVEL` (0 to 9; 6 was the old default) before you start Python or NerlWorld, or pass `Transmitter(csv_zlib_level=...)`. Every Nerlnet version decompresses any level.
+- **Connections that stay open.** The `ApiServer` reuses one connection to the main server and opens a fresh one after 4 s without requests, so a request never meets a connection the main server is closing for idleness. Its receiver keeps the main server's connection open (HTTP keep-alive) instead of opening a TCP connection per message, which could use up the ports of a single host. On Linux this raised acks from 1,672 to 5,809 per second and 4 MB results chunks from 133 to 263 MB/s; results chunks also decode about 3x faster.
+- **Nothing lost when the ApiServer blinks.** Every ack and results chunk is retried for up to 15 s (7 attempts, backoff from 250 ms doubling up to 4 s), and retries carry the same sequence number, so the `ApiServer` drops duplicates. An `ApiServer` that restarts or is unreachable for a few seconds no longer loses results or the ack that ends a phase. Once the `ApiServer` is clearly gone, later messages are tried once until it answers again.
+- **A clear "busy" instead of silence.** While the sources are casting, a phase update, a data upload or a `startCasting` that cannot run is answered `409 Busy: main server refused the request, <reason>`, instead of being dropped and leaving the caller waiting. See [Troubleshooting](Troubleshooting#running-experiments).
+- **A phase fails fast when its session goes away.** While a phase waits for the sources, the `ApiServer` polls `GET /status` of the devices every 2 s. If the session ended or was reset, another session replaced it, or a device stopped answering for 60 s, the phase raises `NerlnetMainServerError` with the reason. Before, it waited forever.
+- **Control messages retry longer.** Messages such as `clientIdle` and `sourceDone` are retried for about 5.5 s instead of about 300 ms, so a short burst of failed connects no longer hangs a run.
+- **Lighter results.** Legacy json results are written about 30x faster with the same bytes (a 20,000-result prediction phase in 0.7 s instead of 17 to 29 s), phase results take about 60 % less memory, and the end-of-phase statistics are several times faster with many workers (320,000 results: decode 2.77 s to 1.22 s, peak memory 398 MB to 132 MB), with the same values.
+
+The `ApiServer`'s receiver accepts results from any host by default. On a shared network you can limit it with `NERLNET_RECEIVER_ALLOWED_HOSTS`; see [Troubleshooting](Troubleshooting#several-machines) and [docs/Discovery.md](https://github.com/leondavi/NErlNet/blob/master/docs/Discovery.md). The reference for this link is [docs/DataPath.md](https://github.com/leondavi/NErlNet/blob/master/docs/DataPath.md#between-the-apiserver-and-the-main-server).
 
 ---
 

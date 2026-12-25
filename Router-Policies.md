@@ -108,6 +108,14 @@ Validation follows every path, rejects loops and unreachable destinations, and a
 
 **TTL (time to live).** Frames carry a hop limit. A forwarder drops a frame that arrives with `ttl <= 1` (statistic `ttl_expired`) and forwards it with `ttl - 1` otherwise. New frames start with `nerlnetSettings.routing.ttl` (default 16). Validation computes the longest forwarding path over every origin, destination and ECMP branch, and rejects a TTL below it. Legacy-wire messages have no TTL.
 
+**TTL and failover detours (new in 1.7.4).** A frame that takes a failover detour keeps its TTL, and the detour can be longer than the normal path. In a ring of four routers with one leaf each, every normal path is at most 4 hops, but the longest detour is 5. So when at least one router has failover on and the wire is the default `frame`, validation also computes the **longest path with one detour** (one, because a frame is detoured at most once; statically routed destinations are left out, because they are never detoured). If `ttl` covers every normal path but not that one, you get a **warning** that names the path and the minimum TTL:
+
+```
+nerlnetSettings.routing.ttl 4 should be at least 5, the longest path with one failover detour (apiServer → r1 → r4 → r3 → r2 → s1, detour at r1 via r4); frames on that detour would expire
+```
+
+It is a warning, not an error: the run deploys, because frames take that path only after a link fails. But if the link does fail, frames on the detour are dropped as `ttl_expired`, so raise `ttl` to the number given; NerlDesigner's quick fix *Raise the frame hop limit to H* does it in one click. The default of 16 covers both. The check is static and errs on the safe side: it assumes any failover router can lose its primary link (it does not read `linksProperties.outages`) and, for ECMP routers, counts the alternate's longest branch. Before 1.7.4 a detoured frame could expire without notice. Without failover, or with the legacy wire, the check is the same as before.
+
 ## Router QoS
 
 Quality of service (QoS) decides what a busy router sends first and what it drops when a queue overflows. A `qos` object in a DC router entry tunes the router's outgoing links:
@@ -203,6 +211,7 @@ The Erlang runtime, the Python validator and NerlDesigner produce the same texts
 | error | `no route from source_1 to client_3` | A link is missing in the connection map. |
 | error | `static route router_1 → client_2 via router_3: router_3 is not a neighbour of router_1` | The pinned next hop is not directly connected. |
 | error | `nerlnetSettings.routing.ttl 3 must be at least the longest forwarding path (4 hops: apiServer → … → client_1)` | Raise `ttl` or shorten the path. |
+| warning | `nerlnetSettings.routing.ttl 4 should be at least 5, the longest path with one failover detour (…)` | Frames rerouted around a failed link would run out of hops; raise `ttl` (new in 1.7.4). |
 | warning | `router router_2: unknown policy 7, using 0 (shortest path)` | A typo in `policy`. |
 | warning | `router router_1: failover has no effect with transport wire legacy (frames only)` | Set `transport.wire` to `"frame"`. |
 | info | `router router_4: ECMP has no effect (no destination has two equal-cost next hops)` | Nothing to balance on this router. |
@@ -296,7 +305,7 @@ All keys are optional. Integers may be JSON numbers or numeric strings; booleans
 
 | Key | Values | Default |
 |---|---|---|
-| `ttl` | integer 2..255 | `16` |
+| `ttl` | integer 2..255; at least the longest forwarding path (error) and, with failover on, the longest path with one detour (warning) | `16` |
 | `routeStats` | boolean: keep `route.<dest>.<hop>` statistics on policy 0 routers too | `false` |
 | `failover.failThreshold` | integer >= 1 | `3` |
 | `failover.holdDownMs` | integer >= 0 | `5000` |

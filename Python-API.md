@@ -213,10 +213,13 @@ prediction_stats.get_missed_batches()                       # did every batch ar
 | `get_performance_stats_clients()` | CPU, memory, train and predict time of each client's Nerlnet VM |
 | `get_actual_frequencies_of_sources()` | Measured sending rate of each source |
 | `get_total_bytes()` | Bytes sent and received by every entity |
-| `get_fl_rounds_df()`, `get_fl_communication_cost()`, `get_fl_participation()` | Federated-learning rounds |
+| `get_fl_rounds_df(collaboration=None)`, `get_fl_communication_cost()`, `get_fl_participation()` | Federated-learning rounds: one row per round with participants, bytes, `mean_loss`, `global_loss`, `global_accuracy` (1.7.4) and, for buffered collaborations, `mode`, `buffer_size`, `buffered_updates`, `staleness_mean`, `staleness_max`, `dropped_stale` |
+| `get_gossip_mixes_df(collaboration=None, kind=None)`, `get_gossip_consensus(collaboration=None, plot=False)` | Gossip (1.7.4): one row per mix (neighbours mixed and silent, consensus distance; `kind` is `mix`, `consensus` or `final`) and the consensus distance over time |
 | `get_partition_histograms_df(plot=False)` | Label distribution per source |
 
 </details>
+
+`ExperimentFlow.get_fl_rounds_df()` and `ExperimentFlow.get_gossip_mixes_df()` cover every phase of an experiment at once. The meaning of each federated column is on [Federated Learning Explained](Federated-Learning-Explained#watching-the-federation-learn).
 
 The fuser of a fusion collaboration appears in these results like any other worker. For legacy offline tiles (`distributedSystemType` 7), use `api.get_experiment_flow(name).generate_stats_tiles()`.
 
@@ -262,11 +265,21 @@ Errors are subclasses of `NerlnetError` (`src_py/apiServer/nerl_errors.py`). Whe
 | `NerlnetConfigError` | `initialization()` found configuration errors. Read the attached report; each message names the key to fix. |
 | `NerlnetPhaseError` | A phase failed in `run_all_experiment_phases()`. `partial_stats` holds the phases that completed; check the device logs (`nerlnet run daemon logs`). |
 | `NerlnetTimeoutError` | A step did not complete in time. Check that every device runs Nerlnet, or raise the timeout with `set_timeouts()`. |
-| `NerlnetMainServerError` | The main server reported an error, for example a device that failed to deploy or could not be reached during `send_jsons_to_devices()`. The message names the device and the reason, at once instead of after a timeout. |
+| `NerlnetMainServerError` | The main server reported an error, for example a device that failed to deploy or could not be reached during `send_jsons_to_devices()`. The message names the device and the reason, at once instead of after a timeout. Since 1.7.4 a running phase also fails with it when its session goes away: "the session ended on device …", another session replaced it, or a device stopped answering for 60 s (see [Troubleshooting](Troubleshooting#running-experiments)). |
 | `NerlnetAbortedError` | A wait was aborted by `terminate()`. |
-| `NerlnetTransportError`, `NerlnetHttpError` | The main server or a device could not be reached, or answered with an HTTP error. Check addresses, ports and firewalls (port 8484 and the entity ports). |
+| `NerlnetTransportError`, `NerlnetHttpError` | The main server or a device could not be reached, or answered with an HTTP error. Check addresses, ports and firewalls (port 8484 and the entity ports). `HTTP 409: Busy: main server refused the request, …` (1.7.4) means the main server is casting a phase and cannot take this request now; wait for the phase to finish or end the session, then retry. |
 
-If a results chunk is lost, the phase is processed with what arrived and flagged (`stats.results_partial`), and the missing batches are counted as missed.
+If a results chunk is lost, the phase is processed with what arrived and flagged (`stats.results_partial`), and the missing batches are counted as missed. Since 1.7.4 that is rare: the main server retries every ack and results chunk for up to 15 s, so an `ApiServer` that is briefly unreachable loses nothing.
+
+### Faster uploads and a sturdier link (1.7.4)
+
+The link between the `ApiServer` and the main server was reviewed in 1.7.4. You change nothing to benefit:
+
+- **Uploads are 3 to 6 times faster.** Each source's data is compressed with zlib level 1 by default, and the next source is compressed while the current one is sent. On a link slower than about 1 MB/s, a stronger level sends fewer bytes: set `NERLNET_CSV_ZLIB_LEVEL` (0 to 9; 6 was the old default) before starting Python, or set it on the transmitter: `api.getTransmitter().csv_zlib_level = 6`.
+- **The receiver keeps connections open** instead of one TCP connection per message, and results chunks decode about 3x faster. Phase results take about 60 % less memory, and the end-of-phase statistics are several times faster with many workers, with the same values.
+- **Optional allow-list for the receiver.** `NERLNET_RECEIVER_ALLOWED_HOSTS=devices` (or a list such as `10.0.4.0/24,192.168.1.20`) keeps other hosts from posting results, errors or `/terminate` to your `ApiServer`. Loopback is always allowed. Do not use `devices` behind NAT or a container bridge; see [Troubleshooting](Troubleshooting#several-machines).
+
+The details are on [Transport Layer Explained](Transport-Layer-Explained#between-the-api-endpoint-and-the-main-server).
 
 <details>
 <summary><b>Protocol notes (for debugging)</b></summary>

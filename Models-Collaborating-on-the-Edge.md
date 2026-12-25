@@ -49,6 +49,8 @@ In Nerlnet, collaborating models are ordinary **workers** hosted by **clients** 
 
 **Watch out for:** all updates converge on one place, so the server's links carry the most traffic. Rounds, strategies and deadlines are explained in [Federated Learning, Explained](Federated-Learning-Explained).
 
+**Fast and slow devices in one star?** With `"round": {"mode": "buffered"}` (new in 1.7.4) nobody waits for a round: the server blends every `buffer_size` updates as they arrive, and `"compression": {"downlink": "delta_int8"}` makes each global model about 4x lighter on the way down. See [Federated Learning, Explained](Federated-Learning-Explained#nobody-waits-buffered-aggregation).
+
 ---
 
 ## Pattern 2: the hierarchy (edge aggregators)
@@ -97,6 +99,16 @@ Each aggregator aggregates its children, sends the sample-weighted result to the
 - `topology.mix_every_steps` sets how many local batches pass between two exchanges.
 - Mixing uses Metropolis weights and is asynchronous: a slow peer never blocks a fast one; a neighbour that sent nothing since the last mix simply does not count this time.
 
+**Ending in agreement (new in 1.7.4).** By default each peer ends the phase on its own model, so four peers give you four slightly different models. Add `"final_consensus": "average"` to the topology and they agree on one before the phase ends:
+
+```json
+"topology": {"graph": "ring", "mix_every_steps": 20, "final_consensus": "average", "consensus_tol": 0.001}
+```
+
+When a peer's data ends, it runs as many synchronous averaging rounds with its neighbours as the topology needs to shrink their disagreement below `consensus_tol` (every peer computes the same number from the shared graph, on any connected graph, at most `consensus_max_rounds`, default 100). Then the first peer of `roles.peers` sends its model through the graph, losslessly, and every peer adopts it. So all peers end bit for bit on the same model, within `consensus_tol` of the exact average. A neighbour that stays silent for `consensus_timeout_ms` (default 60000) is mixed without and no longer waited for. Peers should end their data within that time of each other: a peer that ends much later adopts the agreed model without the training it did meanwhile, and its report says so (`late: true`, `late_batches`). `average` on a disconnected graph is refused before the run.
+
+**Watching gossip.** Every mix is reported to the API endpoint: which neighbours were mixed in, which stayed silent, and the **consensus distance**, how far the peer's model was from the average of its neighbours' (0 means it agrees with them). In Python, `Stats.get_gossip_mixes_df()` lists every mix and `get_gossip_consensus(plot=True)` charts the distance; in NerlWorld the Federated results tab shows a gossip section, also for gossip-only runs. Details: [docs/DistributedLearning.md](https://github.com/leondavi/NErlNet/blob/master/docs/DistributedLearning.md#gossip-final-consensus).
+
 **Good for:** networks without a reliable central point, peer-to-peer deployments, and studies of decentralised learning.
 
 **Watch out for:** knowledge spreads one hop per exchange, so a sparse graph (a long ring) converges more slowly than a dense one. Mixing is not weighted by data size. Codecs that need a shared global model (`delta_int8`, `topk`, `randk`) are rejected for gossip.
@@ -138,7 +150,8 @@ A member that sends nothing in a phase is waited for 30 seconds, then the batche
 |---|---|
 | Simplicity, one global model to evaluate | `federated` |
 | Many devices grouped by site, expensive core links | `hierarchical` |
-| No central server, resilience to a single failure | `gossip` |
+| No central server, resilience to a single failure | `gossip` (with `final_consensus: average` to end on one model) |
+| Very uneven device speeds, nobody should wait | `federated` with `round.mode: buffered` |
 | No weight sharing at all, combining different views | `fusion` |
 | Images too large for one small device | `fusion` with `tiles` |
 | Devices that disagree a lot (non-IID data) | `federated` or `hierarchical` with `fedprox`, or `fusion` |

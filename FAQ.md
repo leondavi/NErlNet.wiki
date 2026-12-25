@@ -63,10 +63,16 @@ OpenNN was removed in 1.7.0. Worker definitions written for it keep working: the
 ## Distributed and federated learning
 
 ### Does Nerlnet support federated learning?
-Yes, built in. Strategies: FedAvg, FedProx, FedAvgM, FedAdam, FedYogi, FedAdagrad, and robust aggregation (median, trimmed mean, Krum, Multi-Krum). Paradigms: federated (server and clients), hierarchical (edge aggregators), gossip (no server) and fusion (combining predictions). Plus local or central differential privacy, compressed updates and non-IID data partitioning. You declare a collaboration in the distributed config, or let NerlDesigner's wizard create one. See [Federated Learning Explained](Federated-Learning-Explained) and [docs/DistributedLearning.md](https://github.com/leondavi/NErlNet/blob/master/docs/DistributedLearning.md).
+Yes, built in. Strategies: FedAvg, FedProx, FedAvgM, FedAdam, FedYogi, FedAdagrad, and robust aggregation (median, trimmed mean, Krum, Multi-Krum). Paradigms: federated (server and clients), hierarchical (edge aggregators), gossip (no server, with an optional final consensus) and fusion (combining predictions). Rounds can be synchronous or, since 1.7.4, buffered and asynchronous (FedBuff), so fast devices never wait for slow ones. Plus local or central differential privacy, compressed updates in both directions, global loss and accuracy per round, and non-IID data partitioning. You declare a collaboration in the distributed config, or let NerlDesigner's wizard create one. See [Federated Learning Explained](Federated-Learning-Explained) and [docs/DistributedLearning.md](https://github.com/leondavi/NErlNet/blob/master/docs/DistributedLearning.md).
 
 ### Does FedProx work with libtorch workers?
 Yes, since 1.7.2. libtorch workers apply the proximal term on every optimizer update. Before 1.7.2 they ignored `fedprox_mu`, so FedProx behaved exactly like FedAvg; rerun older FedProx comparisons if they used libtorch workers.
+
+### My devices are very uneven. Do the fast ones have to wait for the slowest?
+Not since 1.7.4. With `"round": {"mode": "buffered"}` a federated collaboration has no rounds to wait for: every client keeps training, and the server blends every `buffer_size` updates as they arrive, counting stale updates a little less. Deadlines and `min_clients` still help in the default synchronous mode. See [Federated Learning Explained](Federated-Learning-Explained#nobody-waits-buffered-aggregation).
+
+### Do all federated clients end with the same model?
+With `round.final_sync: true` (the default), clients whose data ends in the same round end the phase with the same model; a client whose data ends earlier keeps the model of its own final round. In buffered mode, final sync flushes the buffer so every finishing client ends on one model. Gossip peers end on their own models unless you set `topology.final_consensus: "average"` (1.7.4), which makes every peer end with the same model. See [Federated Learning Explained](Federated-Learning-Explained).
 
 ### Is the network real or simulated?
 Real. Every entity is an HTTP server, and messages really travel between processes and machines. On top of that you can emulate network conditions per link (latency, jitter, bandwidth, loss, queue limits, outages) in the connection map, so you can study poor networks in a lab. See [Transport Layer Explained](Transport-Layer-Explained).
@@ -106,8 +112,14 @@ Datasets downloaded with `api.download_dataset()` are stored in `~/.cache/nerlne
 ### What is measured?
 Loss per worker and batch; predictions (confusion matrices, accuracy as the share of correctly classified samples, F1 and other per-class statistics, or MSE, RMSE, MAE and R2 for regression); federated rounds; training and prediction time per worker; and communication statistics (messages, bytes, batches sent, received and dropped) for every entity, router and link. See [Statistics and Results](Statistics-and-Results).
 
+### A request to the main server answers `409 Busy`. What does it mean?
+Since 1.7.4 the main server refuses, with `409 Busy: main server refused the request, <reason>`, what it cannot do while the sources are casting: a phase update, a data upload or a start of casting. Usually two clients (two notebooks, or a notebook and NerlWorld) drive the same main server at once. Wait for the running phase to finish, or end the session, and try again. See [Troubleshooting](Troubleshooting#running-experiments).
+
+### Can another machine on the network disturb my run?
+The API endpoint accepts results from any host by default. On a shared network, set `NERLNET_RECEIVER_ALLOWED_HOSTS=devices` (the device IPs of the current dc file) or a list of addresses and networks before starting Jupyter or NerlWorld (new in 1.7.4). Do not use `devices` when the main server reaches you through NAT or a container bridge. Control requests to the devices have their own token and allow-list. See [Troubleshooting](Troubleshooting#several-machines).
+
 ### Do all devices need the same Nerlnet version?
-They should run the same release. Nerlnet 1.7 does not work together with 1.6, and devices older than 1.7.2 ignore the router-policy settings. `nerlnet discover` shows each device's version, and the apps flag mismatches.
+They should run the same release. Nerlnet 1.7 does not work together with 1.6, devices older than 1.7.2 ignore the router-policy settings, and devices older than 1.7.4 cannot decode downlink `delta_int8`. `nerlnet discover` shows each device's version, and the apps flag mismatches.
 
 ## Project
 
@@ -122,7 +134,7 @@ Ask on [Discord](https://discord.gg/xwBTbzER), report bugs in [GitHub issues](ht
 
 ## Next steps
 
-- [What's new in 1.7.2](Whats-New)
+- [What's new in 1.7.4](Whats-New)
 - [Glossary](Glossary)
 - [Troubleshooting](Troubleshooting)
 - [Quick Start](Quick-Start)

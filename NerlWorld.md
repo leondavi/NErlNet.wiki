@@ -4,7 +4,7 @@ You have an experiment, maybe one of the examples, maybe one you designed, and y
 
 It opens a folder of experiment files, starts Nerlnet on every machine (this one, or others over SSH), runs the experiment with live progress, and keeps every run with its results so you can compare them later. Use it whenever you want to run an experiment without writing code; use [NerlDesigner](NerlDesigner) when you want to change what the experiment is.
 
-Since 1.7.3 the main server can also run on another host while NerlWorld stays on your computer; that has its own page, [Remote Controller](Remote-Controller).
+Since 1.7.3 the main server can also run on another host while NerlWorld stays on your computer; that has its own page, [Remote Controller](Remote-Controller). Since 1.7.4, when that host is busy with another run, NerlWorld offers the ways forward as buttons (see [When the host is busy](#when-the-main-server-host-is-busy)).
 
 This page follows the app from left to right: preparing a run, executing it, and reading the results. If you only want to run something now, [Your first run in four steps](#your-first-run-in-four-steps) is all you need.
 
@@ -163,7 +163,7 @@ With compact wire types and float32 compute, inputs are dequantized on arrival; 
 
 ### Federated learning and partitioning
 
-For a DC with collaborations: strategy (fedavg, fedavgm, fedprox, fedadam, fedyogi, fedadagrad, median, trimmed_mean, krum), local steps, client fraction, minimum clients, round deadline, privacy (central or local differential privacy), compression and data partitioning (contiguous, iid, dirichlet, shards). Background: [Federated Learning Explained](Federated-Learning-Explained).
+For a DC with collaborations: strategy (fedavg, fedavgm, fedprox, fedadam, fedyogi, fedadagrad, median, trimmed_mean, krum), local steps, client fraction, minimum clients, round deadline, privacy (central or local differential privacy), compression and data partitioning (contiguous, iid, dirichlet, shards). The compression lists offer exactly the runtime's codecs: since 1.7.4 the downlink list is `none`, `float16`, `bfloat16` and `delta_int8`, without the uplink-only codecs it used to show. Background: [Federated Learning Explained](Federated-Learning-Explained).
 
 ### Sweep
 
@@ -256,7 +256,7 @@ Each machine is reachable, degraded (init port closed, some entity ports closed,
 
 ### Network map
 
-The network map draws the cluster on the same bubble canvas as NerlDesigner: each entity is a half-transparent bubble sphere grouped inside its device, the main server is the crimson sphere with its API endpoint docked as a satellite, and links are tubes. On top of that it shows what is happening right now:
+The network map draws the cluster on the same bubble canvas as NerlDesigner: each entity is a half-transparent bubble sphere grouped inside its device, with its name inside (a name too long for its sphere sits beside it in a small glass label, as in [NerlDesigner](NerlDesigner#how-the-canvas-draws-a-cluster)), the main server is the crimson sphere with its API endpoint docked as a satellite, and links are tubes. On top of that it shows what is happening right now:
 
 - **Live health** of every node and link: links are coloured by state (both ends up, waiting for configs, an end is down), waiting links are dimmer and down links dashed.
 - **Live traffic** as soft particles with short trails moving along the tubes; more particles mean more bytes. With **Reduce motion** on, a static chevron shows the direction instead.
@@ -312,11 +312,26 @@ Discovery sends a UDP broadcast on port 8484 and sweeps the local /24 networks o
 
    **What you'll see:** the timeline advances: start ApiServer → send configs to devices → for each phase: ship data to sources, set phase on clients, stream batches, collect results, communication statistics, compute metrics → export results.
 
-Tiles show elapsed time, phase, active entities, mean loss, accuracy and wire volume (plus FL round and stragglers for federated runs), next to a live cluster map, the training-loss chart and a filterable console. A run warns when a device runs a session started elsewhere, because the run replaces it.
+Tiles show elapsed time, phase, active entities, mean loss, accuracy and wire volume (plus FL round and stragglers for federated runs), with a full-width live cluster map, the training-loss chart and a filterable console. A run warns when a device runs a session started elsewhere, because the run replaces it.
+
+**The run map shows everything in full (1.7.4).** At normal window sizes the cluster map on the Run step shows names and counters whole, for example "mainServer" and "293 msgs in · 302 out" instead of "main…ver" and "293 m…out". The map takes the full width with the timeline below it, the capsules grow with their column and never overlap, a long counter breaks onto a second line, and the map grows with its tallest column. With several collaborations, the live federated rounds no longer skip or repeat rounds.
 
 - **Cancel** stops the run.
 - In step mode use **Run next phase** or **Finish & export**.
 - If devices do not answer on port 8484 before the start, choose **Open Cluster**, **Run anyway** or **Abort**.
+
+#### When the main server host is busy
+
+With the main server on another host ([Remote Controller](Remote-Controller)), only one run can hold that host at a time. If someone else's run is already going, NerlWorld (since 1.7.4) tells you who started it and when, in a dialog titled *The main server host is busy*, and gives you the ways forward as buttons:
+
+| Button | What it does |
+|---|---|
+| **Reattach to the running experiment** | follow the run that holds the host (offered when it was started from this workspace) |
+| **Stop the run on the host…** | stops the other run; it asks first |
+| **Retry** | try again once the other run is done |
+| **Details** | the refusal exactly as the host sent it, with a link to Runs › Remote runs |
+
+The same buttons stay on the failed run's card on the Run page after you close the dialog, so you can decide later. `nerlworld --dialog remote-busy` shows the dialog with a sample, if you want to see it before you need it.
 
 ![Run: the checklist before the first run](https://raw.githubusercontent.com/leondavi/NErlNet/master/website/assets/shots/nw-run.webp)
 
@@ -353,7 +368,7 @@ This is the payoff. Pick a run (the newest is selected automatically). Each tab 
 | **Training** | loss per worker, batches received / dropped |
 | **Prediction** | performance per worker and class, confusion matrices |
 | **Communication** | the communication statistics of each entity group, per phase, including bytes for sources, routers and the main server |
-| **Federated** | rounds, participation, samples, update norm, bytes and duration per round; global accuracy and loss per round when the backend reports them, otherwise the global model's accuracy from the server worker's prediction |
+| **Federated** | rounds, participation, samples, update norm, bytes and duration per round; global accuracy and loss per round when the backend reports them (libtorch and ONNX Runtime classification models since 1.7.4), otherwise the global model's accuracy from the server worker's prediction. Gossip runs (also gossip-only runs, since 1.7.4) get a gossip section: peers, mixes, neighbours mixed, the last consensus distance, whether the final consensus agreed, and consensus distance charts |
 | **Reproducibility** | manifest, configs used, precision and federated settings |
 
 **Accuracy** is the share of prediction samples a worker classifies correctly (all classes together), averaged over the workers. The per-class one-vs-rest accuracy stays in the Prediction table. For a binary model (one label column), accuracy counts true negatives as well: (TP + TN) / N. In a fusion collaboration (for example [image tiles](Image-Tiles-and-Fusion)), the Prediction tab lists the members, each with its tile when the collaboration is tiled, and the fuser with a **fused** badge, each with its accuracy, so you can see at a glance how much the fusion adds. In the performance table the fuser's rows are marked "(fused)".
@@ -446,7 +461,9 @@ nerlworld --sweep --quit-when-done my_workspace
 
 ```text
 nerlworld [--page PAGE] [--tab TAB] [--card SECTION] [--run | --sweep] [--quit-when-done]
-          [--python PATH] [--size WxH] [--screenshot FILE.png [--screenshot-after SECS]] [WORKSPACE_DIR]
+          [--python PATH] [--controller ssh://[USER@]HOST[:PORT]] [--size WxH] [--theme dark|light]
+          [--dialog about|shortcuts|palette|stop-on-host|remote-busy]
+          [--screenshot FILE.png [--screenshot-after SECS]] [WORKSPACE_DIR]
 ```
 
 | Option | Meaning |
@@ -458,7 +475,10 @@ nerlworld [--page PAGE] [--tab TAB] [--card SECTION] [--run | --sweep] [--quit-w
 | `--sweep` | run the workspace's saved sweep (Variants step); starts its managed devices first, then ends the session between runs (or restarts the devices when sessions are not available) |
 | `--quit-when-done` | close NerlWorld once the `--run` / `--sweep` has finished |
 | `--python PATH` | bridge interpreter for this session |
+| `--controller URL` | run the bridge and the main server's API on another host over SSH for this session (`ssh://[user@]host[:port]`, see [Remote Controller](Remote-Controller)) |
 | `--size WxH` | initial window size (default 1440x900) |
+| `--theme dark\|light` | theme for this session (not saved) |
+| `--dialog NAME` | open a window at start-up: `about`, `shortcuts`, `palette`, `stop-on-host` or `remote-busy` (the busy-host dialog with a sample, new in 1.7.4) |
 | `--screenshot FILE` | render the start page, save a PNG and exit; `--screenshot-after SECS` waits that long first |
 
 </details>
@@ -501,6 +521,8 @@ Most problems show up as an amber or red LED before or during a run. Hover it fi
 - If the Session card says a session was "started elsewhere", a notebook or another NerlWorld deployed the cluster. Your next run replaces it; use **End session** first if you want to end it cleanly.
 - If a device is marked "unsupported" for sessions, it runs a release older than 1.7.2. Upgrade it (`nerlnet upgrade`), or leave **Restart managed devices when needed between sweep runs** ticked.
 - If **Discover Nerlnet hosts** finds nothing, a firewall may block UDP or TCP port 8484, or the network drops broadcasts. Tick **Also sweep the local network (TCP)**, or add the machine's address under **Other subnets**.
+- If a remote run is refused because *The main server host is busy*, use the dialog's buttons: **Reattach**, **Stop the run on the host…** or **Retry** (see [When the main server host is busy](#when-the-main-server-host-is-busy)).
+- If a phase stops with "the session ended on device …", the session was ended or reset on that device while the phase ran (since 1.7.4 the phase stops at once instead of waiting forever). See [Troubleshooting](Troubleshooting#running-experiments).
 - If a run shows **Partial results**, some results never reached the API server. The statistics use the batches that arrived; a slow or lossy link is the usual cause.
 - If NerlWorld reports a Python problem, open **Doctor**; each failing check shows its fix command.
 

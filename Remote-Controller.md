@@ -110,7 +110,14 @@ If you prefer the old behaviour, untick **keep the run going when the connection
 
 ## One run per host
 
-Each run takes a lock on the host. A second run on the same host is refused with *busy: run X started at T from H*. Wait for it, reattach to it from Runs › Remote runs, or stop it.
+Each run takes a lock on the host. A second run on the same host is refused with *busy: run X started at T from H*. Since 1.7.4 NerlWorld turns that refusal into a dialog, *The main server host is busy*, that says who started the other run and when, and offers the ways forward as buttons:
+
+- **Reattach to the running experiment**, when that run was started from this workspace: you follow it as if you had started it.
+- **Stop the run on the host…** stops the other run. It asks first, because the run may be someone else's.
+- **Retry** starts your run again once the other one is done.
+- **Details** shows the refusal exactly as the host sent it, with a link to Runs › Remote runs.
+
+The same actions stay on the failed run's card on the Run page after you close the dialog. `nerlworld --dialog remote-busy` shows the dialog with a sample. From a shell, `nerlnet bridge kill X` on the host stops run X.
 
 ## What stays on the host, and how it is cleaned up
 
@@ -152,7 +159,7 @@ The Doctor and the Run page translate ssh's messages into fixes. The common ones
 - *Nerlnet was not found* on the host: install it, or point NerlWorld at it under **Nerlnet on the host**.
 - *no remote-controller support*: run `nerlnet upgrade` on the host (1.7.3 or newer).
 - *API endpoint … not an address of the host*: give the main server's device the host's IPv4 address (Setup › Devices).
-- *busy: run X started at T from H*: another run holds the host. Wait, reattach to it, or run `nerlnet bridge kill X` on the host.
+- *busy: run X started at T from H* (*The main server host is busy*): another run holds the host. Use the dialog's buttons: **Reattach to the running experiment** (a run started from this workspace), **Stop the run on the host…**, or **Retry** once it finished; from a shell, `nerlnet bridge kill X` on the host. See [One run per host](#one-run-per-host).
 - *the run host … ended before the run finished*: it was stopped or crashed. Look at `host.log` in the run's work directory on the host.
 
 Run `nerlnet bridge probe --json` on the host to see what NerlWorld sees. The full reference, including the settings and the protocol, is [docs/RemoteController.md](https://github.com/leondavi/NErlNet/blob/master/docs/RemoteController.md).

@@ -257,7 +257,7 @@ nerlnet doctor --deep   # also loads the native libraries in a real Erlang VM
 nerlnet status          # short summary: version, checkout, backends, PATH
 ```
 
-**What you'll see:** every check prints PASS, INFO, WARN or FAIL, and every problem comes with the command that fixes it. A WARN means "works, but could be better", for example "OTP 25 works; 28 is recommended". Only FAIL lines need fixing before you run an experiment. `doctor` exits with code 3 when something is wrong, so you can use it in scripts. `nerlnet --version` prints the version and release name, for example `nerlnet 1.7.2 (Serotonin)`. If a check fails, see [Troubleshooting](Troubleshooting).
+**What you'll see:** every check prints PASS, INFO, WARN or FAIL, and every problem comes with the command that fixes it. A WARN means "works, but could be better", for example "OTP 25 works; 28 is recommended". Only FAIL lines need fixing before you run an experiment. `doctor` exits with code 3 when something is wrong, so you can use it in scripts. `nerlnet --version` prints the version and release name, for example `nerlnet 1.7.4 (Serotonin)`. If a check fails, see [Troubleshooting](Troubleshooting).
 
 ## The `nerlnet` command
 
@@ -338,8 +338,8 @@ Typing IP addresses by hand is error-prone, and on a busy network you may not ev
 
 ```text
 HOST       IP             VERSION  RELEASE    STATE         SESSION                       DEVICE    BACKENDS
-lab-node1  192.168.1.20   1.7.2    Serotonin  running       api-4f1c.. (mnist) deployed   device_1  torch,onnx
-lab-node2  192.168.1.21   1.7.2    Serotonin  waiting_init  -                             -         torch
+lab-node1  192.168.1.20   1.7.4    Serotonin  running       api-4f1c.. (mnist) deployed   device_1  torch,onnx
+lab-node2  192.168.1.21   1.7.4    Serotonin  waiting_init  -                             -         torch
 ```
 
 It sends a UDP broadcast on port 8484 and, when nobody answers, sweeps your local /24 network over TCP. Useful variations:
@@ -420,7 +420,7 @@ nerlnet upgrade --to v1.7.2     # a specific tag or branch
 
 `upgrade` refuses to run on a checkout with local changes. New libtorch or ONNX Runtime versions are installed side by side. To free disk space afterwards: `nerlnet prune --unused-deps` removes old backend versions, `nerlnet prune --rust-target` removes the Rust build cache (several GB), and `nerlnet prune` alone shows what can be freed.
 
-Every device of a cluster should run the same release. Devices older than 1.7.2 ignore the new routing keys and reject `linksProperties.<link>.outages`; see [Router Policies](Router-Policies#mixed-versions-and-limits).
+Every device of a cluster should run the same release. Devices older than 1.7.2 ignore the new routing keys and reject `linksProperties.<link>.outages` (see [Router Policies](Router-Policies#mixed-versions-and-limits)), and devices older than 1.7.4 cannot decode the downlink `delta_int8` of a federated collaboration.
 
 ## Uninstalling
 
@@ -470,4 +470,4 @@ nerlnet doctor
 - [Quick Start](Quick-Start): run your first experiment on this computer.
 - [Troubleshooting](Troubleshooting): when a check fails or something does not start.
 - [NerlDesigner](NerlDesigner) and [NerlWorld](NerlWorld): the desktop apps.
-- [What's new in 1.7.2](Whats-New), [FAQ](FAQ) and [Glossary](Glossary).
+- [What's new in 1.7.4](Whats-New), [FAQ](FAQ) and [Glossary](Glossary).

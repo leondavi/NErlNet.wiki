@@ -20,7 +20,7 @@ You describe a cluster: the devices, the data sources, the routers between them 
 
 This wiki takes you from installing Nerlnet to running your first experiment in a few minutes, then to designing your own clusters and understanding the ideas behind distributed and federated learning. You do not need to know Erlang, and you do not need several machines to start.
 
-This wiki documents **Nerlnet 1.7.3 "Serotonin"**. New here after an upgrade? Start with [What's new](Whats-New).
+This wiki documents **Nerlnet 1.7.4 "Serotonin"**. New here after an upgrade? Start with [What's new](Whats-New).
 
 ## Who Nerlnet is for
 
@@ -36,7 +36,7 @@ Find yourself in the left column:
 
 - **Real devices, not only simulation.** The same experiment files run on a laptop (`127.0.0.1`), a lab of edge boards or cloud VMs. Move entities between devices and nothing else changes.
 - **The network is an experimental variable.** Per-link statistics, network emulation (latency, jitter, bandwidth, loss, outages), router policies and quantized wire formats are built in.
-- **Federated learning built in.** FedAvg, FedProx, FedAdam and robust aggregation, with hierarchical, gossip and fusion topologies (including image tiles), differential privacy, compression and non-IID partitioning, all declared in JSON.
+- **Federated learning built in.** FedAvg, FedProx, FedAdam and robust aggregation, in synchronous rounds or buffered so nobody waits (FedBuff), with hierarchical, gossip and fusion topologies (including image tiles), differential privacy, compression in both directions, global loss and accuracy per round, and non-IID partitioning, all declared in JSON.
 - **From design to results without glue code.** NerlDesigner designs and validates the cluster, NerlWorld finds your devices, runs experiments and compares results, and the Python API exposes every statistic.
 - **Installs in one line, per user.** No root for Nerlnet itself, no system directories.
 
@@ -87,7 +87,7 @@ Pick the row that matches what you want to do.
 ### Start here
 | Page | Read it when you want to... |
 |---|---|
-| [What's new](Whats-New) | see what changed in 1.7.3 and 1.7.2, and how to upgrade |
+| [What's new](Whats-New) | see what changed in 1.7.4, 1.7.3 and 1.7.2, and how to upgrade |
 | [Installation and Setup](Installation-and-Setup) | install, check, upgrade or remove Nerlnet |
 | [Quick Start](Quick-Start) | run a complete experiment on one computer |
 | [Troubleshooting](Troubleshooting) | fix an installation or run that does not work |
@@ -142,6 +142,7 @@ Pick the row that matches what you want to do.
 
 ## Coming from an older version?
 
+- **From 1.7.3:** nothing to change in your files. You get buffered federated rounds, downlink int8 deltas, global accuracy, gossip consensus, a routing check that covers failover detours, names inside the spheres, and a faster, sturdier link between the API endpoint and the main server. See [What's new](Whats-New#upgrading-from-173).
 - **From 1.7.2:** NerlWorld can drive a main server on another host over SSH, uploads and tokens are stricter, and NerlDesigner writes the federated parameter names the runtime reads. See [What's new](Whats-New#upgrading-from-172).
 - **From 1.7.1:** `NerlnetBuild.sh` is now `nerlnet build`, accuracy is the share of correctly classified samples, and Nerlnet no longer needs a restart between experiments. See [What's new](Whats-New#upgrading-from-171).
 - **NerlMonitor** was removed: NerlWorld monitors running experiments.
@@ -160,7 +161,7 @@ Pick the row that matches what you want to do.
   @software{Leon_NErlNet,
     author  = {Leon, David and Ben-Shimol, Yehuda},
     title   = {{NErlNet}},
-    version = {1.7.3},
+    version = {1.7.4},
     year    = {2026},
     url     = {https://github.com/leondavi/NErlNet}
   }

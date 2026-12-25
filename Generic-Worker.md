@@ -217,7 +217,7 @@ python3 src_py/onnxTools/export_torch_to_onnx.py --spec "linear(in=5,out=16); re
 python3 src_py/onnxTools/inspect_onnx.py models/mlp.onnx --batch-size 50 --pretty
 ```
 
-**Training on the device.** Only the dedicated `onnxruntime-training` packages contain the Training API (Linux; install with `./NerlnetInstall.sh --onnx --onnx-training`). Generate the four artifacts with `src_py/onnxTools/generate_training_artifacts.py` and list them in `onnx_training_artifacts`. Without the Training API an ONNX worker is inference only and `train` returns a clear error; use libtorch for training on macOS. Inference-only ONNX workers still accept aggregated weights from a federated server.
+**Training on the device.** Only the dedicated `onnxruntime-training` packages contain the Training API (Linux; install with `./NerlnetInstall.sh --onnx --onnx-training`). Generate the four artifacts with `src_py/onnxTools/generate_training_artifacts.py` and list them in `onnx_training_artifacts`. Since 1.7.4 the training model it writes also outputs the predictions, so a federated client can report `global_accuracy`; `--no-predictions-output` writes the older loss-only model (older artifacts keep working, without accuracy). Without the Training API an ONNX worker is inference only and `train` returns a clear error; use libtorch for training on macOS. Inference-only ONNX workers still accept aggregated weights from a federated server.
 
 Full reference: [onnxBridge README](https://github.com/leondavi/NErlNet/blob/master/src_cpp/onnxBridge/README.md). A complete example: [examples/onnx/s1_w4_synthetic](https://github.com/leondavi/NErlNet/tree/master/examples/onnx/s1_w4_synthetic).
 

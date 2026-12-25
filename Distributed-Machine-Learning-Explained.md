@@ -57,9 +57,9 @@ The table says what is split, what travels, and how you get each pattern in Nerl
 | Pattern | What is split | What is exchanged | In Nerlnet |
 |---|---|---|---|
 | Independent workers | The data stream | Nothing between workers; results go to the main server | Yes: every worker trains its own model on the batches it receives |
-| Data parallel, centralised (federated) | The data | Model weights or updates, through a server | Yes: `federated` collaborations, see [Federated Learning, Explained](Federated-Learning-Explained) |
+| Data parallel, centralised (federated) | The data | Model weights or updates, through a server | Yes: `federated` collaborations, in synchronous rounds or buffered (asynchronous), see [Federated Learning, Explained](Federated-Learning-Explained) |
 | Hierarchical | The data, grouped by site | Updates go to a local aggregator, then to a global server | Yes: `hierarchical` collaborations |
-| Decentralised (gossip) | The data | Models between neighbours, no server | Yes: `gossip` collaborations |
+| Decentralised (gossip) | The data | Models between neighbours, no server | Yes: `gossip` collaborations, optionally ending in an exact consensus |
 | Ensemble (fusion) | The data, or the pixels of each image (tiles) | Predictions, combined by a fuser | Yes: `fusion` collaborations, optionally with [image tiles](Image-Tiles-and-Fusion) |
 | Model parallel / split learning | The layers of one model | Activations and gradients | Not implemented; split learning is on the roadmap in [docs/DistributedLearning.md](https://github.com/leondavi/NErlNet/blob/master/docs/DistributedLearning.md#limitations-and-roadmap) |
 
@@ -68,7 +68,7 @@ The table says what is split, what travels, and how you get each pattern in Nerl
 It is worth being honest about the difficulties, because they are exactly what Nerlnet helps you study:
 
 - **Bandwidth and latency.** A model update can be megabytes, and edge links can be slow, far away or shared. [Quantization and Wire Precision](Quantization-and-Wire-Precision) shows how Nerlnet shrinks messages.
-- **Stragglers.** The slowest device can hold everyone back if the protocol waits for it. Nerlnet's federated rounds have deadlines and a minimum participation for this reason.
+- **Stragglers.** The slowest device can hold everyone back if the protocol waits for it. Nerlnet's federated rounds have deadlines and a minimum participation for this reason, and buffered aggregation (1.7.4) does away with waiting altogether.
 - **Non-IID data.** Each device sees a different slice of the world: one camera sees a highway, another a school street. Models trained on such skewed data disagree. Nerlnet can create skew on purpose so you can study it.
 - **Failures and messy networks.** Messages can be delayed or lost, and links break. [Transport Layer, Explained](Transport-Layer-Explained) covers what Nerlnet guarantees and how to emulate bad links; [Router Policies](Router-Policies) shows how routers spread traffic and detour around a dead link.
 - **Privacy.** Keeping raw data local helps, but model updates can still leak information. Nerlnet offers differential privacy for collaborations.

@@ -5,5 +5,5 @@
 **Architecture:** [Nerlnet Design](Nerlnet-Design) · [Nerlnet App Flow](Nerlnet-App-Flow) · [State Machines](State-Machines) · [Nerlnet NIF Implementation](Nerlnet-NIF-Implementation)<br>
 **Development:** [Development and Contributing](Development-and-Contributing) · [External Libraries](External-Libraries)
 
-Nerlnet 1.7.3 "Serotonin" · [Website](https://leondavi.github.io/NErlNet/) · [Repository](https://github.com/leondavi/NErlNet) · [Install guide](https://github.com/leondavi/NErlNet/blob/master/docs/Install.md) · [Changelog](https://github.com/leondavi/NErlNet/blob/master/docs/CHANGELOG.md) · [Discord](https://discord.gg/xwBTbzER) · [Issues](https://github.com/leondavi/NErlNet/issues)<br>
+Nerlnet 1.7.4 "Serotonin" · [Website](https://leondavi.github.io/NErlNet/) · [Repository](https://github.com/leondavi/NErlNet) · [Install guide](https://github.com/leondavi/NErlNet/blob/master/docs/Install.md) · [Changelog](https://github.com/leondavi/NErlNet/blob/master/docs/CHANGELOG.md) · [Discord](https://discord.gg/xwBTbzER) · [Issues](https://github.com/leondavi/NErlNet/issues)<br>
 Developed by David Leon, Dr. Yehuda Ben-Shimol and the Nerlnet open-source contributors · Released under the [GNU GPL v3.0](https://github.com/leondavi/NErlNet/blob/master/LICENSE)

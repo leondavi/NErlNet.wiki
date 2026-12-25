@@ -56,8 +56,8 @@ To check which devices are ready, run `nerlnet discover` on any machine of the n
 
 ```
 HOST       IP             VERSION  RELEASE    STATE         SESSION  DEVICE  BACKENDS
-lab-node1  192.168.1.20   1.7.2    Serotonin  waiting_init  -        -       torch,onnx
-lab-node2  192.168.1.21   1.7.2    Serotonin  waiting_init  -        -       torch
+lab-node1  192.168.1.20   1.7.4    Serotonin  waiting_init  -        -       torch,onnx
+lab-node2  192.168.1.21   1.7.4    Serotonin  waiting_init  -        -       torch
 ```
 
 Every device should show the same version and `waiting_init` before you deploy.
@@ -119,7 +119,7 @@ Phases run in the order of the experiment flow. Each phase follows the same sequ
 
 *One phase, message by message.*
 
-1. **Data to sources.** The `ApiServer` sends each source its piece of the CSV through the main server (compressed). CSV sources parse it natively into batches of the wire type chosen in the experiment flow (`nerltensorType`). Live sensor sources ignore the CSV and take data from their driver.
+1. **Data to sources.** The `ApiServer` sends each source its piece of the CSV through the main server (compressed with zlib level 1 by default since 1.7.4, `NERLNET_CSV_ZLIB_LEVEL` to change it; the next piece is compressed while the current one is sent). CSV sources parse it natively into batches of the wire type chosen in the experiment flow (`nerltensorType`). Live sensor sources ignore the CSV and take data from their driver.
 2. **Phase change.** The main server tells every client the phase. Each client puts its workers into `train` or `predict` and acknowledges only when all of them are ready. The results format (NRES or JSON) is negotiated here.
 3. **Casting.** The sources stream their batches at their `frequency` (batches per second) to their target workers, following their policy (casting, round robin or random). In training phases a CSV source repeats its data `epochs` times; prediction phases always send one epoch. Members of a tiled fusion collaboration receive only their tile of each image. Each router forwards a batch to the next hop chosen by its policy (shortest path or ECMP; see [Router Policies](Router-Policies)).
 4. **Compute.** Each batch reaches a worker through routers and its client. The worker trains (and reports the loss) or predicts (and reports the prediction). If the backend does not answer within `workerBatchTimeoutMs`, the worker moves on in degraded mode. Federated workers also exchange weights during training (see [Federated Learning Explained](Federated-Learning-Explained)); the fuser of a fusion collaboration combines its members' predictions and reports the fused prediction. How each entity moves between its states is drawn on [State Machines](State-Machines).
@@ -189,6 +189,8 @@ Most stalls have a simple cause. These are the ones people meet most often:
 
 - **If `send_jsons_to_devices()` times out**, a device of the DC file is not running Nerlnet or cannot be reached. Run `nerlnet discover` and compare the addresses with the DC file; read `lastError` in `GET /status` of the device.
 - **If a phase never ends**, a source is still waiting (for credit, or for a live stream to end) or a worker is stuck in its backend. The worker's batch timeout (`workerBatchTimeoutMs`) eventually moves it on; the device log (`nerlnet run daemon logs`) says which.
+- **If a phase stops with `NerlnetMainServerError` "the session ended on device …"**, the session was ended or reset on that device while the phase ran, another session replaced it, or the device stopped answering for 60 s. Since 1.7.4 the `ApiServer` checks `GET /status` of the devices every 2 s during a phase and stops it at once instead of waiting forever. Deploy again and rerun the phase.
+- **If a request answers `409 Busy: main server refused the request, …`**, the main server is casting a phase and cannot take a phase update, a data upload or a new `startCasting` now (since 1.7.4 it says so instead of dropping the request). Usually two clients drive the same main server; wait for the phase to end or end the session.
 - **If the next experiment answers `mismatch`**, another session runs on that device, probably started from another notebook. End it with `api.end_session(session_id=None)`.
 
 ## How Nerlnet stays up when something goes wrong
@@ -200,6 +202,8 @@ A long experiment should not fail because one message was malformed. In 1.7.2 ev
 - Duplicate acknowledgements and statistics replies are counted once, and an unknown phase no longer blocks the next one.
 - The transport treats a peer that closes without answering as a failure (so failover reacts), keeps the order of retried messages, and refuses a link configuration older than the last reset.
 - Five sessions in a row on one device keep the same process and memory-table counts, so nothing leaks between experiments.
+
+1.7.4 hardened the link between the `ApiServer` and the main server: acks and results chunks are retried for up to 15 s, so an `ApiServer` that restarts for a few seconds loses nothing; control messages between entities (`clientIdle`, `sourceDone`, …) are retried for about 5.5 s instead of about 300 ms; and a phase update during casting can no longer corrupt the running phase. See [Transport Layer Explained](Transport-Layer-Explained#between-the-api-endpoint-and-the-main-server).
 
 ## Legacy / migration
 

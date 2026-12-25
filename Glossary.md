@@ -74,15 +74,20 @@ All three files are documented key by key in [Configuration Files](Network-and-E
 | Term | Meaning |
 |---|---|
 | **Aggregation strategy** | How a federated server combines client models: `fedavg`, `fedprox`, `fedavgm`, `fedadam`, `fedyogi`, `fedadagrad`, or the robust `median`, `trimmed_mean`, `krum`, `multi_krum`. |
+| **Buffered aggregation** (FedBuff) | A federated round mode (`round.mode: "buffered"`, 1.7.4) in which no client waits: the server aggregates as soon as it holds updates from `buffer_size` clients, weighting each update by its staleness. See [Federated Learning Explained](Federated-Learning-Explained#nobody-waits-buffered-aggregation). |
 | **Collaboration** | A group of workers that learn together, declared in the `collaborations` section of the DC file: a paradigm, roles, a strategy and options such as rounds, privacy and compression. |
+| **Consensus distance** | For a gossip peer, how far its model is from the average of the neighbour models it mixed; 0 means it agrees with its neighbourhood. Reported for every mix (1.7.4). |
 | **Differential privacy** | Adding calibrated noise (locally on clients or centrally on the server) so that model updates reveal less about individual samples. |
 | **Federated learning** | Clients train on their own data and periodically send model updates to a server, which aggregates them into a global model and sends it back. The data never leaves the clients. See [Federated Learning Explained](Federated-Learning-Explained). |
 | **FedProx** | FedAvg plus a proximal term that keeps each client's model close to the global model of the round. libtorch workers apply it on every optimizer update (since 1.7.2). |
+| **Final consensus** | An optional last step of a gossip collaboration (`topology.final_consensus: "average"`, 1.7.4): the peers average until they agree within `consensus_tol`, then all adopt the same model. |
 | **Fusion** | A paradigm where members train independently and a fuser combines their predictions of each batch. With a `tiles` section, each member sees only its tile of the image. |
+| **Global accuracy** | The accuracy of the forward pass that gives a round's `global_loss`: each client's first batch on a new global model, before the optimizer step, averaged by samples (`global_accuracy`, 1.7.4). |
 | **Gossip** | A serverless paradigm: peers periodically exchange models with their neighbours and mix them. |
 | **Hierarchical** | A two-tier paradigm: clients report to edge aggregators, which report to a global server. See [Models Collaborating on the Edge](Models-Collaborating-on-the-Edge). |
 | **Non-IID data** | Data that is not spread evenly: each client sees a different mix of labels. Nerlnet can create such splits on purpose (`partitioning`: Dirichlet or shards) to study it. |
-| **Round** | One cycle of federated learning: clients train locally for a number of batches, send updates, and receive the new global model. |
+| **Round** | One cycle of federated learning: clients train locally for a number of batches, send updates, and receive the new global model. In buffered mode, each aggregation is reported as a round. |
+| **Staleness** | In buffered aggregation, how many model versions passed between the model an update was computed on and the current one. Stale updates count less; updates older than `max_staleness` are dropped. |
 
 ## Network and routing
 
@@ -101,7 +106,7 @@ All three files are documented key by key in [Configuration Files](Network-and-E
 | **Routing table** | The table each router builds from the connection map, giving the next hop towards every entity. NerlDesigner shows the predicted table in the router inspector. |
 | **Static route** | A next hop pinned by hand for one destination on one router (`routing.staticRoutes`). |
 | **Traffic class** | The kind of a message: control, federated (`fl`), data or bulk. The transport treats the classes differently for retries, ordering and priority (control first, bulk last). See [Transport Layer Explained](Transport-Layer-Explained). |
-| **TTL** (time to live) | The hop limit a frame carries (`nerlnetSettings.routing.ttl`, default 16). Each forwarder lowers it by one and drops a frame that runs out. |
+| **TTL** (time to live) | The hop limit a frame carries (`nerlnetSettings.routing.ttl`, default 16). Each forwarder lowers it by one and drops a frame that runs out. Validation checks it against the longest path, and since 1.7.4 also against the longest failover detour (warning). |
 
 ## Results
 
@@ -121,6 +126,7 @@ See [Statistics and Results](Statistics-and-Results).
 |---|---|
 | **Discover hosts** / **Discover & map** | The panels of NerlDesigner and NerlWorld that find the Nerlnet machines on your LAN; NerlWorld maps each DC device to a discovered host for a run. |
 | **NerlDesigner** | The desktop app for designing clusters, workers, collaborations and experiment flows, with live validation. See [NerlDesigner](NerlDesigner). |
+| **New cluster wizard** | NerlDesigner's four-step wizard for a plain (non-federated) first cluster that passes validation as created (1.7.4). |
 | **NerlWorld** | The desktop app for preparing, running, monitoring and comparing experiments, locally or over SSH. See [NerlWorld](NerlWorld). |
 | **`nerlnet` command** | The command-line entry point: `install`, `doctor`, `status`, `upgrade`, `build`, `run`, `discover`, `test`, `jupyter`, `designer`, `world`, `uninstall`, `prune`, `env`, `migrate`. |
 | **Remote controller** | NerlWorld running on your computer while the main server and its API endpoint run on another host reached over SSH (1.7.3). See [Remote Controller](Remote-Controller). |

@@ -145,7 +145,7 @@ In a collaboration, clients send model updates and the server sends global model
 
 - `uplink` is what clients send to the server. `float16` halves it.
 - `delta: true` sends the *change* ("new weights minus global weights") instead of the full weights. Changes are small numbers, so they survive coarse formats much better. It is needed for meaningful int8.
-- `downlink` (server to clients) supports `none`, `float16` and `bfloat16` only, so every client rebuilds exactly the same model.
+- `downlink` (server to clients) supports `none`, `float16`, `bfloat16` and, since 1.7.4, `delta_int8`. Every option leaves all clients with exactly the same model (see [the downlink table](#reference-downlink-codecs) below).
 
 For much smaller updates, `int8_stochastic` or `topk` go further. `"compression": {"uplink": "topk", "ratio": 0.01}` sends 1 % of the coordinates, about 50 times fewer bytes than float32 deltas. `topk` and `randk` keep what they did not send and add it to the next update (**error feedback**, on by default), so every change is eventually transmitted.
 
@@ -167,6 +167,18 @@ Bytes per round are reported as `bytes_up` and `bytes_down` (`Stats.get_fl_commu
 `delta_int8`, `topk` and `randk` need a global model to refer to, so they are rejected for gossip collaborations.
 
 </details>
+
+### Reference: downlink codecs
+
+| `downlink` codec | What is sent | Bytes for n weights | Notes |
+|---|---|---|---|
+| `none` | float32 global model | 4n | Default |
+| `float16`, `bfloat16` | 16-bit global model | 2n | Every client gets the same rounded model |
+| `delta_int8` | 8-bit change of the global model since the version the client holds | about n | **New in 1.7.4.** Clients hold the server's model bit for bit |
+
+**How `delta_int8` stays exact.** The server keeps the model every in-sync client holds. When a round produces a new global model, it sends the int8 change and applies the same reconstruction to its own copy, so server and clients stay identical. What the int8 step could not deliver is kept on the server and sent with the next change (error feedback), so the model never drifts more than one quantization step from the aggregated one. A change is only sent to a client that holds the version it applies to; a client that joined late, rejoined or missed a model gets the full float32 model instead, and the round record counts those in `downlink_full`. Hierarchical aggregators re-encode the changes for their own children. Devices older than 1.7.4 cannot decode downlink deltas, so run the same release everywhere.
+
+`"compression": {"uplink": "delta_int8", "downlink": "delta_int8"}` sends int8 changes in both directions, about 4x fewer bytes than float32 models each way. In the FedAvg example the downlink carried 3.9x fewer bytes with the same loss curve. Downlink `delta_int8` also works with [buffered aggregation](Federated-Learning-Explained#nobody-waits-buffered-aggregation): a client holding the previous version gets the change, a client several versions behind the full model.
 
 ---
 

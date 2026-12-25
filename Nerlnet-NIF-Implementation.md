@@ -76,6 +76,7 @@ If no result arrives within `nerlnetSettings.workerBatchTimeoutMs`, the worker m
 | `update_nerlworker_train_params_nif(ModelId, Lr, Epochs, Optimizer, OptimizerArgs, Loss)` | change training parameters at runtime (`""` keeps a value) |
 | `train_nif(ModelId, Binary, Type)` | see above |
 | `predict_nif(ModelId, Binary, Type)` | see above |
+| `train_accuracy_nif(ModelId)` | `float()`, `undefined` or `{error, Reason}`: the accuracy of the outputs of the last reported training loss, for classification models (new in 1.7.4; the federated client asks for it on the first batch of each global model to report `global_accuracy`, so it costs no extra forward pass) |
 | `get_weights_nif(ModelId)` | `{Binary, float}`: all weights as one flat float32 NerlTensor |
 | `set_weights_nif(ModelId, Binary, Type)` | `ok` or `{error, Reason}`; any float type; size and finiteness checked, model unchanged on error |
 | `get_param_count_nif(ModelId)` | number of trainable parameters |
@@ -119,6 +120,8 @@ How the wire types are chosen and what they cost in accuracy: [Quantization and 
 </details>
 
 They run on dirty CPU schedulers with double-precision accumulation; the compression and accumulator kernels also have a pure Erlang fallback with identical results. A throughput benchmark is built with `cmake --build build/release --target nerltensor_bench`.
+
+**Robust kernels in constant memory (1.7.4).** `coord_median_nif`, `trimmed_mean_nif` and `pairwise_sq_dist_nif` are column blocked: they read the stored updates in place, a block of coordinates at a time, instead of copying every update to double precision. For a float32 model of 1M weights the peak extra memory of one call was 76 / 140 / 268 / 524 MB for 8 / 16 / 32 / 64 updates in 1.7.3 and is about 4 MB for any number of updates now; Krum distances run about 3x faster. The median and trimmed mean give the same bits as before. Krum distances are accumulated without fused multiply-add, so they are identical on every compiler and CPU and equal to the pure Erlang fallback (column blocked as well, 4096 coordinates per block). A non-finite distance raises `{nerltensor_error, Msg}`. Nothing to configure; the benchmark is `cmake --build build/release --target nerltensor_robust_bench`.
 
 ## sourceNIF: CSV and sensors
 

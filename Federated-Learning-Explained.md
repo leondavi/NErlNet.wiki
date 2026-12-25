@@ -9,7 +9,7 @@ This page explains rounds, aggregation strategies, uneven data, privacy and comp
 - How a federated round works, step by step.
 - What the aggregation strategies do (FedAvg, FedProx, FedAdam, median, Krum and friends) and when to pick each one.
 - Why uneven data across devices matters, and how to reproduce it on purpose in Nerlnet.
-- How Nerlnet handles slow devices, privacy and bandwidth.
+- How Nerlnet handles slow devices (including buffered rounds where nobody waits), privacy and bandwidth.
 - Which JSON keys control all of this, and which examples to run.
 
 ---
@@ -66,7 +66,7 @@ What happens at run time:
 2. **Train locally.** Every `round.local_steps` batches (default 50), a client sends its update to the server.
 3. **Wait for the new model.** While a client waits, new batches keep arriving. `round.on_wait` decides what happens to them: `buffer` keeps up to `buffer_batches` and trains on them afterwards (default, no data loss), `block` drops them, `continue` keeps training and applies the global model at the next batch boundary.
 4. **Aggregate.** When every sampled client has reported, the server combines the updates with the chosen strategy and sends back the new global model.
-5. **Finish together.** With `round.final_sync: true` (default), a client whose data ran out sends a final update and waits for the final global model, so every member ends the phase with the same model.
+5. **Finish together.** With `round.final_sync: true` (default), a client whose data ran out sends a final update and waits for the global model of that round. Clients whose data ends in the same round therefore end the phase with the same model. A client whose data ends earlier keeps the model of its own final round: it does not wait for rounds it no longer takes part in. With `false` the client just leaves.
 
 The states the server and the clients go through during a round are drawn on [State Machines](State-Machines#federated-learning-server-and-client).
 
@@ -83,6 +83,42 @@ Edge devices are not equally fast, and some disappear. If the server waited for 
 | `min_clients` | If at least this many updates arrived by the deadline, the round aggregates without the stragglers. Otherwise the round is skipped and the current model is sent again, so nobody blocks. |
 
 A cohort member that misses three rounds in a row is removed from the cohort until it reports again. The per-round record lists participants and stragglers, so you can see exactly who was late.
+
+### Nobody waits: buffered aggregation
+
+**New in 1.7.4.** Deadlines help, but in a synchronous round the fast devices still sit idle until the round closes. If your fleet mixes a desktop GPU with a few Raspberry Pis, that idle time adds up. **Buffered asynchronous aggregation** (FedBuff, Nguyen et al. 2022) removes the round altogether:
+
+- A client never waits. Every `local_steps` batches it sends the **change** it learned since its last update, and keeps training.
+- The server collects updates in a buffer. As soon as it holds updates from `buffer_size` different clients, it blends them into a new global model and sends it to those clients. The others keep training and pick up the newest model with their next update.
+- An update computed on an older model is **stale**. Stale updates count a little less, and an update more than `max_staleness` model versions old is dropped.
+
+In the bakery picture: the head baker no longer waits for the weekly meeting. Whenever two branches have sent in a tweak, the master recipe is updated, and a tweak made on last month's recipe counts less than one made on this week's.
+
+Turn it on with one key in the collaboration; everything else has defaults:
+
+```json
+"round": {"mode": "buffered", "local_steps": 10, "buffer_size": 2, "max_staleness": 20,
+          "staleness_weighting": "polynomial", "staleness_alpha": 0.5},
+"strategy": {"name": "fedavg", "params": {"server_lr": 1.0}}
+```
+
+| Key | Default | Plain meaning |
+|---|---|---|
+| `round.mode` | `sync` | `sync`: classic rounds, exactly as before. `buffered`: FedBuff. |
+| `round.buffer_size` | 2 | How many different clients' updates one aggregation blends (at most the active clients). |
+| `round.max_staleness` | 20 | Updates older than this many model versions are dropped. |
+| `round.staleness_weighting` | `polynomial` | How much a stale update counts: `polynomial` ((1 + s) to the power -`staleness_alpha`), `constant` (all equal) or `hinge` (full weight up to `staleness_hinge` versions, then less). |
+| `round.staleness_alpha` | 0.5 | Exponent of `polynomial`, slope of `hinge`. |
+| `round.staleness_hinge` | 4 | Staleness up to which `hinge` gives full weight. |
+| `strategy.params.server_lr` | 1.0 | Server learning rate of buffered FedAvg and FedProx. |
+
+**What works with it:** FedAvg and FedProx, the server optimizers (FedAvgM, FedAdam, FedYogi, FedAdagrad), every uplink codec, downlink `delta_int8`, and local or central differential privacy. Robust strategies (median, trimmed mean, Krum) and the hierarchical, gossip and fusion paradigms are refused with a clear message, because they need every update computed from one base model. Client sampling (`participation.fraction`) does not apply; `min_clients` and `deadline_ms` close a buffer that waits too long.
+
+**Finishing.** When the clients' data runs out, final sync flushes the buffer, so every finishing client ends on the same model.
+
+**One thing to keep in mind.** Buffered aggregation does not wait for slow clients, so a client that trains more often also contributes more often. On uneven data the model can lean toward the faster clients. A larger `buffer_size` with `staleness_weighting: constant` reduces the effect; use `sync` rounds when every client must count equally.
+
+Every aggregation is reported like a round, with the extra fields `mode`, `buffer_size`, `buffered_updates`, `staleness_mean`, `staleness_max` and `dropped_stale` (see [Watching the federation learn](#watching-the-federation-learn)). The full update rule: [docs/DistributedLearning.md](https://github.com/leondavi/NErlNet/blob/master/docs/DistributedLearning.md#buffered-asynchronous-aggregation).
 
 ---
 
@@ -114,6 +150,8 @@ Most people need only three of them:
 Since 1.7.3 these parameters, and the participation numbers, are checked before anything is deployed, by the main server, the Python API and NerlDesigner with the same messages; a parameter the strategy does not use gets a warning. Bad values used to crash the coordinator or a client during the run.
 
 Robust strategies (`median`, `trimmed_mean`, `krum`, `multi_krum`) count every update once and ignore `weighting`. Krum needs more than 2f + 2 updates; otherwise the round falls back to the median and says so in the report.
+
+**Robust strategies and memory.** These strategies must keep every update of a round until it closes, in their wire type (4 bytes per weight for float32). Since 1.7.4 they no longer make a double precision copy of every update when the round closes: they read the stored updates a block of weights at a time. For a float32 model of 1 million weights and 64 updates, the extra memory at the end of a round drops from 524 MB to about 4 MB, and Krum runs about 3x faster. The median and trimmed mean give exactly the same results as before; Krum distances are now identical on every platform. There is nothing to configure.
 
 **FedProx and backends.** The proximal "leash" is applied inside libtorch workers through the train parameter `fedprox_mu`, which the client sets from `strategy.params.mu`. libtorch workers apply it on every optimizer update, pulling the weights toward the global model received at the start of the round. Before 1.7.2 they ignored `fedprox_mu`, so FedProx behaved exactly like FedAvg; rerun older FedProx comparisons that used libtorch workers. ONNX Runtime workers train with plain FedAvg (validation warns about this).
 
@@ -165,10 +203,10 @@ Be aware of the limits, as documented in [docs/DistributedLearning.md](https://g
 Every round, each client sends a full model's worth of numbers, and the server sends the global model back. On slow edge links this dominates the run time. The `compression` block shrinks these messages:
 
 - `uplink` (client to server): `none`, `float16`, `bfloat16`, `int8`, `int8_stochastic`, `delta_int8`, `topk`, `randk`.
-- `downlink` (server to client): `none`, `float16`, `bfloat16` (16-bit only, so every client rebuilds the same model).
+- `downlink` (server to client): `none`, `float16`, `bfloat16`, `delta_int8`. With `delta_int8` (new in 1.7.4) the server sends only the int8 change of the global model, about 4x fewer bytes than float32, and applies the same reconstruction itself, so every client holds the server's model bit for bit. Clients that are behind (a late join, a rejoin, a missed model) get the full float32 model instead.
 - `delta: true` sends the change from the global model instead of the full weights, which compresses much better.
 
-For example, `"compression": {"uplink": "topk", "ratio": 0.01}` sends only the largest 1 % of the changes, about 50 times fewer bytes than float32 deltas, and keeps the rest for the next round (error feedback). The full explanation, with a table of bytes per codec, is in [Quantization and Wire Precision](Quantization-and-Wire-Precision).
+For example, `"compression": {"uplink": "topk", "ratio": 0.01}` sends only the largest 1 % of the changes, about 50 times fewer bytes than float32 deltas, and keeps the rest for the next round (error feedback). `"compression": {"uplink": "delta_int8", "downlink": "delta_int8"}` sends int8 changes both ways; in the FedAvg example the downlink carried 3.9x fewer bytes with the same loss curve. The full explanation, with a table of bytes per codec, is in [Quantization and Wire Precision](Quantization-and-Wire-Precision).
 
 ---
 
@@ -180,7 +218,7 @@ A single server with many clients (a star) is the classic picture, but the edge 
 |---|---|---|
 | `federated` | `server`, `clients` | The bakery chain with one head baker. |
 | `hierarchical` | `server`, `aggregators: {agg: [clients]}` | Regional managers blend their branches' recipes first; only the regional blends travel to headquarters. |
-| `gossip` | `peers` | No head baker: every few batches, neighbours swap and mix recipes. |
+| `gossip` | `peers` | No head baker: every few batches, neighbours swap and mix recipes. With `topology.final_consensus: "average"` (1.7.4) they agree on one recipe at the end. |
 | `fusion` | `members`, `fuser` | Every branch keeps its own recipe; at tasting time a judge combines their opinions. With a `tiles` section, each branch only ever sees one piece of each image: see [Image Tiles and Fusion](Image-Tiles-and-Fusion). |
 
 These shapes, and how to place them on real devices, are the subject of [Models Collaborating on the Edge](Models-Collaborating-on-the-Edge).
@@ -191,12 +229,15 @@ These shapes, and how to place them on real devices, are the subject of [Models 
 
 Every round, the server sends a record to the API endpoint. In the Python `Stats` object:
 
-- `get_fl_rounds_df()`: one row per round with duration, participants, stragglers, samples, bytes and update norms.
+- `get_fl_rounds_df()`: one row per round with duration, participants, stragglers, samples, bytes, update norms, `mean_loss`, `global_loss` and, since 1.7.4, `global_accuracy`. Buffered runs add `mode`, `buffer_size`, `buffered_updates`, `staleness_mean`, `staleness_max` and `dropped_stale`.
 - `get_fl_communication_cost()`: bytes up and down per round, and cumulative.
 - `get_fl_participation()`: who participated and who straggled, per round.
 - `get_partition_histograms_df()`: the label histogram of each source.
+- `get_gossip_mixes_df()` and `get_gossip_consensus()`: every gossip mix and how far the peers still disagree (see [Models Collaborating on the Edge](Models-Collaborating-on-the-Edge#pattern-3-gossip-no-server-at-all)).
 
-In NerlWorld, the Results step has a **Federated** tab with rounds, participation and bytes per round (and the global model's accuracy, from the server worker's prediction phase), and Compare overlays several runs. See [NerlWorld](NerlWorld) and [Statistics and Results](Statistics-and-Results).
+**Global accuracy, round by round (new in 1.7.4).** `global_accuracy` is the accuracy of the same forward pass that gives `global_loss`: the first batch each client trains on a new global model, measured before the optimizer step, that is, on data that model has not trained on yet. The server averages it weighted by samples. It costs no extra forward pass. libtorch and ONNX Runtime workers report it for classification models; a regression model reports none. ONNX training artifacts made with `src_py/onnxTools/generate_training_artifacts.py` include the predictions output it needs by default, and older artifacts keep working without accuracy.
+
+In NerlWorld, the Results step has a **Federated** tab with rounds, participation, bytes per round and the global loss and accuracy charted round by round (plus the global model's accuracy from the server worker's prediction phase), and Compare overlays several runs. Gossip-only runs get the Federated tab too, with a gossip section. See [NerlWorld](NerlWorld) and [Statistics and Results](Statistics-and-Results).
 
 ---
 

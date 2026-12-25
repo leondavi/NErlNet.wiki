@@ -1,8 +1,72 @@
 # What's new in Nerlnet
 
-You used an earlier Nerlnet, or you are about to try it for the first time, and you want to know what the latest releases change for you. This page starts with **1.7.3** and then walks through **1.7.2**, the larger release it builds on. Each section says what changed, why it matters, and where to read more.
+You used an earlier Nerlnet, or you are about to try it for the first time, and you want to know what the latest releases change for you. This page starts with **1.7.4**, then **1.7.3**, and then walks through **1.7.2**, the larger release they build on. Each section says what changed, why it matters, and where to read more.
 
 The complete list of changes is in the [changelog](https://github.com/leondavi/NErlNet/blob/master/docs/CHANGELOG.md).
+
+## Nerlnet 1.7.4
+
+1.7.4 "Serotonin" completes the federated learning roadmap, makes the link between the API endpoint and the main server faster and much harder to break, teaches the routing check about failover detours, and puts every entity's name inside its sphere in both apps. Your experiment files keep working exactly as before: every new feature is one setting you turn on when you want it.
+
+### Federated learning that keeps up with real devices
+
+Real fleets are uneven: some devices are fast, some are slow, and links are never free. Five additions are built for exactly that.
+
+- **Nobody waits for the slowest device.** With `"round": {"mode": "buffered"}` a federated collaboration stops working in rounds (FedBuff). Clients keep training, and the server builds a new global model as soon as it holds updates from `buffer_size` clients, counting stale updates a little less and dropping those older than `max_staleness` versions. It works with FedAvg, FedProx, the server optimizers, every compression codec and differential privacy. The default stays `sync`.
+- **Accuracy, round by round.** Every round now reports `global_accuracy` next to `global_loss`, measured in the same forward pass, on data the new global model has not trained on yet, at no extra cost. libtorch and ONNX Runtime workers report it for classification models, and NerlWorld charts it.
+- **Gossip you can watch, and a final agreement.** Every gossip mix reports which neighbours were mixed and how far the peers still disagree. Add `"final_consensus": "average"` to the topology and every peer ends the phase with exactly the same model, on any connected graph.
+- **Four times lighter downloads.** `"compression": {"downlink": "delta_int8"}` sends only the int8 change of the global model, and every client rebuilds the server's model bit for bit. In the FedAvg example the downlink carried 3.9x fewer bytes with the same loss curve. Clients that are behind get the full model automatically.
+- **Robust aggregation in constant memory.** Median, trimmed mean and Krum no longer copy every update to double precision: 64 updates of a 1M-weight model need about 4 MB of extra memory instead of 524 MB, Krum is about 3x faster, the median and trimmed mean give exactly the same results as before, and Krum distances are now identical on every platform.
+
+We also corrected how `round.final_sync` was described: clients whose data ends in the same round end on the same model, while a client whose data ends earlier keeps the model of its own final round.
+
+Read more: [Federated Learning Explained](Federated-Learning-Explained#nobody-waits-buffered-aggregation), [Models Collaborating on the Edge](Models-Collaborating-on-the-Edge#pattern-3-gossip-no-server-at-all), [Quantization and Wire Precision](Quantization-and-Wire-Precision#reference-downlink-codecs), [docs/DistributedLearning.md](https://github.com/leondavi/NErlNet/blob/master/docs/DistributedLearning.md).
+
+### A faster, sturdier link between the API endpoint and the main server
+
+Your notebook or NerlWorld talks to the main server all the time: it uploads the data, starts every phase and receives every result. This link got a full review with a benchmark and fault injection on a real node.
+
+- **Uploads are 3 to 6 times faster.** 201 MB over 1 Gb/s now takes under 2 s instead of about 10 s. On a slow link, `NERLNET_CSV_ZLIB_LEVEL` trades speed for fewer bytes.
+- **Connections stay open** (about 3x more messages per second on Linux), large json results are written about 30x faster, and phase results take about 60 % less memory.
+- **Nothing lost when the API endpoint blinks.** If it restarts or is unreachable for a few seconds, the main server retries for up to 15 s, so no results and no end-of-phase ack go missing.
+- **Clear answers instead of waiting forever.** A request the main server cannot serve while casting gets `409 Busy` at once, and a phase whose session ends, whose device is reset or whose node dies stops with a clear `NerlnetMainServerError` ("the session ended on device ...").
+- **Optional allow-list.** `NERLNET_RECEIVER_ALLOWED_HOSTS` keeps other hosts on a shared network from failing or stopping your run.
+
+Read more: [Transport Layer Explained](Transport-Layer-Explained#between-the-api-endpoint-and-the-main-server), [Troubleshooting](Troubleshooting#running-experiments), [Python API](Python-API).
+
+### A routing check that covers failover detours
+
+A frame rerouted around a failed link keeps its hop limit, and the detour can be longer than the normal path. Before, such a frame could expire without notice. Now, with failover on, validation also computes the longest path with one detour, and if `nerlnetSettings.routing.ttl` is too small for it you get a warning that names the path and the minimum TTL. NerlDesigner's *Raise the frame hop limit* quick fix handles it in one click. Configurations without failover validate exactly as before.
+
+Read more: [Router Policies](Router-Policies#ordering-and-ttl).
+
+### Names inside the spheres
+
+In NerlDesigner, in NerlWorld's network map and in the SVG export, every entity sphere now shows its name inside, in high contrast, and grows to fit it, while spheres of one role keep one size so rows stay even. A name too long even for the largest sphere goes beside it in a small glass label with a dot in the sphere's colour, placed clear of everything else and shortened in the middle so `worker_12` stays `worker_12`. NerlWorld's run map now shows names and counters in full ("mainServer", "293 msgs in · 302 out") at normal window sizes.
+
+Read more: [NerlDesigner](NerlDesigner#how-the-canvas-draws-a-cluster), [NerlWorld](NerlWorld#run).
+
+### Friendlier apps and a clearer light theme
+
+- **A plain New cluster wizard** in NerlDesigner (`Shift+Cmd+N`): four short steps (devices, workers and model, data flow, review) to a first cluster that passes validation as created.
+- **Bundled examples stay as shipped.** An example opens as *Example (read-only)*; edit freely, and your first change or **Save a copy…** keeps your version as a copy in `~/.nerlnet/json`. Nothing is ever written into the examples, so they are always there to start over from.
+- **A busy remote host offers a way forward.** When the main server's host is running someone else's experiment, NerlWorld shows *The main server host is busy* with **Reattach to the running experiment**, **Stop the run on the host…**, **Retry** and **Details**.
+- **Clearer controls in the light theme:** checkboxes with a visible edge and an accent check mark, and visible edges on radio buttons, buttons and fields.
+- NerlDesigner's collaboration inspector edits the buffered round and final consensus settings, and both apps offer exactly the runtime's compression codecs.
+
+The website also has a [60-second Nerlnet film](https://leondavi.github.io/NErlNet/) on its home page, and a "Federated learning that keeps up with real devices" card.
+
+Read more: [NerlDesigner](NerlDesigner#the-new-cluster-wizard), [NerlWorld](NerlWorld#when-the-main-server-host-is-busy), [Remote Controller](Remote-Controller#one-run-per-host).
+
+### Upgrading from 1.7.3
+
+1. Update every device: `nerlnet upgrade` (or the one-line install with `--version v1.7.4`). **What you'll see:** `nerlnet --version` prints `nerlnet 1.7.4 (Serotonin)`.
+2. Nothing in your experiment files needs to change. Synchronous rounds, gossip without consensus and the existing compression settings behave as before.
+3. If you use downlink `delta_int8`, run 1.7.4 on every device of the collaboration: older devices cannot decode downlink deltas.
+4. If you run an ONNX Runtime federated client and want `global_accuracy`, regenerate its training artifacts with `src_py/onnxTools/generate_training_artifacts.py` (they now include the predictions output; older artifacts keep working without accuracy).
+5. Optional, on a shared network: set `NERLNET_RECEIVER_ALLOWED_HOSTS` on the machine that runs the API endpoint (not `devices` behind NAT or a container bridge).
+
+---
 
 ## Nerlnet 1.7.3
 
@@ -196,6 +260,7 @@ Devices older than 1.7.2 ignore the new routing settings and reject link outage 
 ## Next steps
 
 - [Quick Start](Quick-Start): try Nerlnet on your own computer
+- [Federated Learning Explained](Federated-Learning-Explained) and [Transport Layer Explained](Transport-Layer-Explained): the largest changes in 1.7.4
 - [Remote Controller](Remote-Controller): the largest change in 1.7.3
 - [Router Policies](Router-Policies) and [Image Tiles and Fusion](Image-Tiles-and-Fusion): the largest changes in 1.7.2
 - [Home](Home)

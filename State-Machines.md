@@ -4,7 +4,7 @@ You pressed **Run experiment**, and the progress bar has been sitting on "phase 
 
 Every Nerlnet entity is a small Erlang process, and at any moment it is in exactly one **state**: waiting, loading data, streaming, training, waiting for a model. A state tells you what the entity is doing right now and what it is waiting for next. Once you know the states, logs, timeouts and NerlWorld's progress indicators start to read like a story.
 
-You do not need this page to run experiments. It is for the moment you want to understand what is going on underneath. Every figure is drawn from the code of release 1.7.2; the 1.7.3 fixes did not change the states.
+You do not need this page to run experiments. It is for the moment you want to understand what is going on underneath. Every figure is drawn from the code of release 1.7.2; the 1.7.3 and 1.7.4 changes did not add states (1.7.4's buffered aggregation reuses the federated server's states, see [below](#the-federated-server)).
 
 Prefer to watch it move? The website has an [interactive version](https://leondavi.github.io/NErlNet/state-machines.html): one phase across the main server, source, client and worker on a shared timeline that you can play or step through, with the real message names.
 
@@ -215,6 +215,8 @@ Aggregators in a hierarchy are servers with a parent of their own, so they have 
 
 **Slow devices do not hold everyone back.** At the round's **deadline** (`deadline_ms`, 30000 ms by default), the round closes anyway if at least `min_clients` updates arrived. Otherwise the round is skipped and the current model is sent again. A member that misses three rounds in a row is dropped from the cohort until it reports again.
 
+**Buffered mode uses the same states (1.7.4).** With `round.mode: "buffered"` there is no cohort and nobody waits. In `collecting` the server keeps one open buffer; every accepted `fl_update` may close it, when it holds updates of `buffer_size` different clients (`buffer_full`) or when every active client sent its final update (`complete`). The deadline closes it with at least `min_clients` clients or a final update. The new model goes to the clients whose updates were aggregated; the others keep training. See [Federated Learning, Explained](Federated-Learning-Explained#nobody-waits-buffered-aggregation).
+
 ### The federated client
 
 <picture>
@@ -231,7 +233,7 @@ The story of `worker_1` as a federated client:
 3. It sends its update (`fl_update`) and waits for the global model.
 4. The global model arrives (`fl_global`); it continues from there. Back to step 2.
 
-If the global model never comes, a sync timeout (`max(60 s, 3 × deadline_ms)`) lets the worker continue training on its own, so a lost message never freezes it. After its last stream it sends a final update; if the phase ends first, it says goodbye with `fl_leave`.
+If the global model never comes, a sync timeout (`max(60 s, 3 × deadline_ms)`) lets the worker continue training on its own, so a lost message never freezes it. After its last stream it sends a final update and, with `final_sync` on, waits for the global model of that round; if the phase ends first, it says goodbye with `fl_leave`. In buffered mode the client never waits between updates, only for its join and its final update.
 
 In the code: [nerlFedServer.erl](https://github.com/leondavi/NErlNet/blob/master/src_erl/NerlnetApp/src/Bridge/Federated/nerlFedServer.erl), [workerFederatedClient.erl](https://github.com/leondavi/NErlNet/blob/master/src_erl/NerlnetApp/src/Bridge/onnWorkers/workerFederatedClient.erl). The ideas behind rounds are on [Federated Learning, Explained](Federated-Learning-Explained).
 

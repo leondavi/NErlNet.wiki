@@ -185,7 +185,40 @@ Usually one entity is still waiting for something. Common causes:
 - *A message is stuck behind a broken link.* `nerlnet run daemon logs` on the devices shows connection failures; NerlWorld's network map shows the link as down. Fix the link, or use router failover with the frame wire.
 - *Casting was refused.* The main server's log says `There are Sources and Clients that are still waiting!` with their names: an earlier step (loading data or the phase update) did not complete on those entities.
 
+Since 1.7.4 a phase no longer waits forever when its session goes away: if the session ends, the device is reset or a device stops answering for 60 s, the phase stops with `NerlnetMainServerError` (see the next entry). A phase that still hangs without such an error is almost always one of the causes above.
+
 [State Machines](State-Machines) shows what each entity waits for in each state, which makes the log much easier to read.
+
+</details>
+
+<details>
+<summary><b>A phase stops with <code>NerlnetMainServerError</code>: "the session ended on device ..."</b></summary>
+
+While a phase waits for the sources to finish, the Python `ApiServer` asks every device for its `GET /status` every 2 s (new in 1.7.4). When the session the phase belongs to is gone, it stops the phase at once with the reason, instead of waiting forever:
+
+| The message says | What happened | What to do |
+|---|---|---|
+| `the session ended on device 192.168.1.20 (<reason>)`, or `device 192.168.1.20 runs no session (...)` | The session was ended or reset on that device, for example with **End session** or **Reset** in NerlWorld, or `api.end_session()` from another notebook | Find out who ended it (the reason in brackets helps), then deploy again with `initialization()` and rerun the phase |
+| `device 192.168.1.20 runs another session (...): session ... was replaced` | Someone deployed new JSON files to that device while your phase ran | Coordinate with the other user; only one experiment can run on a device at a time |
+| `device 192.168.1.20 stopped answering (no GET /status for 60 s)` | The device or its Nerlnet node died, or the network to it is down | Check the device (`nerlnet status`, `nerlnet run daemon logs -n 200` on it), restart Nerlnet there, then deploy again |
+
+Devices that never answered `GET /status` (no route to port 8484) and devices older than 1.7.2 (no sessions) are not watched.
+
+</details>
+
+<details>
+<summary><b>A request fails with <code>409 Busy: main server refused the request, ...</code></b></summary>
+
+The main server answers `409 Busy` (new in 1.7.4) when it is asked for something it cannot do while the sources are casting: a phase update, a data upload (`updateCSV`) or a `startCasting` that cannot run. In Python it surfaces as `NerlnetHttpError ... answered HTTP 409: Busy: main server refused the request, <reason>`. Before 1.7.4 such a request could corrupt the running phase or leave the caller waiting forever; now it is refused at once and the running phase is not affected.
+
+It usually means two clients drive the same main server at the same moment (two notebooks, or a notebook and NerlWorld), or a notebook cell started the next phase while the previous one was still casting (for example after an interrupted cell). Wait for the running phase to finish, or end the session (`api.end_session()`, or **End session** in NerlWorld), then send the request again. A phase update is still accepted once casting ends, even if a client never reported the end of its phase, so you can always move on from a phase whose client did not answer.
+
+</details>
+
+<details>
+<summary><b>Uploading the data to the sources is slow on a slow link</b></summary>
+
+Since 1.7.4 each source's data is compressed with zlib level 1 by default, which is the fastest choice on a LAN (201 MB over 1 Gb/s in under 2 s). Over a link slower than about 1 MB/s, a stronger level sends fewer bytes: set `NERLNET_CSV_ZLIB_LEVEL=6` (any value 0 to 9) in the environment before starting Jupyter or NerlWorld. Every Nerlnet version decompresses any level. See [Transport Layer Explained](Transport-Layer-Explained#between-the-api-endpoint-and-the-main-server).
 
 </details>
 
@@ -290,7 +323,7 @@ Per-link and router counters arrive with the communication statistics the main s
 <details>
 <summary><b>NerlWorld with the main server on another host: the connection fails, or a run is "busy"</b></summary>
 
-Open Doctor › Main server connection and press **Test connection**: each failed check shows its fix. The common cases: *refused the SSH login* (run `ssh-copy-id user@host`), *Nerlnet was not found* or *no remote-controller support* (install or `nerlnet upgrade` Nerlnet 1.7.3 on the host), *API endpoint … not an address of the host* (give the main server's device the host's IPv4 address), and *busy: run X started at T from H* (another run holds the host; wait, reattach from Runs › Remote runs, or `nerlnet bridge kill X` on the host). If the Run page says *Connection lost – reconnecting*, the run goes on on the host and NerlWorld reconnects by itself. See [Remote Controller](Remote-Controller).
+Open Doctor › Main server connection and press **Test connection**: each failed check shows its fix. The common cases: *refused the SSH login* (run `ssh-copy-id user@host`), *Nerlnet was not found* or *no remote-controller support* (install Nerlnet 1.7.3 or newer on the host, or `nerlnet upgrade` it), *API endpoint … not an address of the host* (give the main server's device the host's IPv4 address), and *busy: run X started at T from H*. Since 1.7.4 a busy host opens *The main server host is busy*, with buttons for the ways forward: **Reattach to the running experiment** (when that run was started from this workspace), **Stop the run on the host…** (it asks first), **Retry** once the other run is done, and **Details** with the exact refusal. The same buttons stay on the failed run's card on the Run page; from a shell, `nerlnet bridge kill X` on the host stops the other run. If the Run page says *Connection lost – reconnecting*, the run goes on on the host and NerlWorld reconnects by itself. See [Remote Controller](Remote-Controller).
 
 </details>
 
@@ -330,6 +363,22 @@ Details: [docs/Discovery.md](https://github.com/leondavi/NErlNet/blob/master/doc
 | every entity port in the DC file | TCP | traffic between the main server, API endpoint, routers, sources and clients |
 
 Keep port 8484 inside your cluster network: whoever can reach it can deploy to and reset the device.
+
+</details>
+
+<details>
+<summary><b>Keeping other hosts from failing or stopping a run (<code>NERLNET_RECEIVER_ALLOWED_HOSTS</code>)</b></summary>
+
+The Python `ApiServer` receives results and acks from the main server. By default it accepts them from any host, so another machine on the network could post `main_server_error` (which fails the current run) or `/terminate`. On a shared network, set `NERLNET_RECEIVER_ALLOWED_HOSTS` (new in 1.7.4, optional) on the machine that runs the `ApiServer`, before starting Jupyter or NerlWorld:
+
+```bash
+export NERLNET_RECEIVER_ALLOWED_HOSTS=devices                    # the device IPs of the current dc file
+export NERLNET_RECEIVER_ALLOWED_HOSTS=10.0.4.0/24,192.168.1.20   # or addresses and networks
+```
+
+Loopback is always allowed; any other host gets `403`.
+
+**NAT and containers.** Do not use `devices` when the main server reaches the `ApiServer` through NAT or a container bridge (Docker, a VM with NAT networking): its posts then come from another address, and a refused message is not retried, so results never arrive. List that address or network instead. An invalid list refuses every request and logs an error, so if results stop arriving right after you set the variable, check its spelling first. Details: [docs/Discovery.md](https://github.com/leondavi/NErlNet/blob/master/docs/Discovery.md).
 
 </details>
 

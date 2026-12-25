@@ -18,7 +18,7 @@ Because an experiment is just these files, it is easy to share, version and repr
 - How to describe phases, source pieces and non-IID data partitioning in the experiment flow
 - How images and image tiles are described (fusion collaborations with a `tiles` section)
 
-> This page documents Nerlnet 1.7.2. Keys marked **New in 1.7.2** are ignored by devices running 1.7.1, with one exception (`linksProperties.<link>.outages`, which they refuse). The simple rule: run the same release on every device.
+> This page documents Nerlnet 1.7.4. Keys marked **New in 1.7.2** are ignored by devices running 1.7.1, with one exception (`linksProperties.<link>.outages`, which they refuse). Keys marked **New in 1.7.4** (buffered rounds, downlink `delta_int8`, gossip `final_consensus`) are not known to older devices. The simple rule: run the same release on every device.
 
 ---
 
@@ -159,7 +159,7 @@ Everything else has a sensible default and can be left out. Come back to the gro
 
 | Key | Values | Default | Meaning |
 |---|---|---|---|
-| `ttl` | integer 2..255 | `16` | Initial time-to-live of frames. Validation rejects a value below the longest forwarding path in hops. |
+| `ttl` | integer 2..255 | `16` | Initial time-to-live of frames. Validation rejects a value below the longest forwarding path in hops. With failover on (frame wire), a value below the longest path with one failover detour gives a warning (**New in 1.7.4**, see [Router Policies](Router-Policies)). |
 | `routeStats` | boolean | `false` | Keep per-destination `route.<dest>.<hop>` statistics on policy 0 routers too (policy 1 routers always keep them). |
 | `failover.failThreshold` | integer >= 1 | `3` | Consecutive hard connection failures before a link is considered down. |
 | `failover.holdDownMs` | integer >= 0 | `5000` | With `revert: "auto"`, how often the primary link is probed. |
@@ -406,16 +406,25 @@ The full example below, from `examples/local_single_machine/fedavg`, shows every
 | `token` | shared string; default: first 5 hex characters of sha256(name) |
 | `roles` | `federated`: `server`, `clients` · `hierarchical`: `server`, `aggregators` (`{agg: [clients]}`) · `gossip`: `peers` · `fusion`: `members`, `fuser` |
 | `strategy.name` | `fedavg`, `fedavgm`, `fedprox`, `fedadam`, `fedyogi`, `fedadagrad`, `median`, `trimmed_mean`, `krum`, `multi_krum` (fusion: `sum_prob`, `majority`) |
-| `strategy.params` | `server_lr`, `momentum`, `beta1`, `beta2`, `tau`, `mu`, `beta`, `f`, `m` |
-| `round` | `local_steps` (50), `weighting` (`num_samples`, `uniform`, `label_counts`), `final_sync` (true), `on_wait` (`buffer`, `block`, `continue`), `buffer_batches` (64) |
-| `participation` | `fraction` (1.0), `min_clients` (1), `deadline_ms` (30000), `seed` (7) |
+| `strategy.params` | `server_lr`, `momentum`, `beta1`, `beta2`, `tau`, `mu`, `beta`, `f`, `m` (`server_lr` of `fedavg` / `fedprox` is read in buffered mode only, default 1.0) |
+| `round` | `local_steps` (50), `weighting` (`num_samples`, `uniform`, `label_counts`), `final_sync` (true), `on_wait` (`buffer`, `block`, `continue`), `buffer_batches` (64), `mode` (`sync`, `buffered`; **New in 1.7.4**, federated only) and for `buffered`: `buffer_size` (2), `max_staleness` (20), `staleness_weighting` (`polynomial`, `constant`, `hinge`), `staleness_alpha` (0.5), `staleness_hinge` (4) |
+| `participation` | `fraction` (1.0), `min_clients` (1), `deadline_ms` (30000), `seed` (7), `unselected` (`train`, `idle`, `rebase`, `discard`) |
 | `privacy` | `mode` (`none`, `central`, `local`), `clip_norm` (1.0), `noise_multiplier` (0.0) |
-| `compression` | `uplink` (`none`, `float16`, `bfloat16`, `int8`, `int8_stochastic`, `topk`, `randk`, `delta_int8`), `downlink` (`none`, `float16`, `bfloat16`), `delta` (false), `ratio` (0.01), `errorFeedback` |
-| `topology` | gossip: `graph` (`ring`, `full`, `k_regular`, `connection_map`), `degree` (2), `mix_every_steps` (20), `connections` |
+| `compression` | `uplink` (`none`, `float16`, `bfloat16`, `int8`, `int8_stochastic`, `topk`, `randk`, `delta_int8`), `downlink` (`none`, `float16`, `bfloat16`, `delta_int8`; `delta_int8` **New in 1.7.4**), `delta` (false), `ratio` (0.01), `errorFeedback` |
+| `topology` | gossip: `graph` (`ring`, `full`, `k_regular`, `connection_map`), `degree` (2), `mix_every_steps` (20), `connections`, `final_consensus` (`none`, `average`; **New in 1.7.4**) with `consensus_tol` (0.001), `consensus_max_rounds` (100), `consensus_timeout_ms` (60000) |
 | `evaluation` | `eval_model` (`global`, `local`) |
 | `tiles` | fusion only, **New in 1.7.2**: `image`, `grid`, `overlap`, `assignment` (see [tiles](#tiles-image-tiles-on-a-fusion-collaboration)) |
 
 </details>
+
+A buffered collaboration (**New in 1.7.4**) differs from the example above only in its `round` block; the meaning of every key is on [Federated Learning, Explained](Federated-Learning-Explained#nobody-waits-buffered-aggregation):
+
+```json
+"round": { "mode": "buffered", "local_steps": 10, "buffer_size": 2, "max_staleness": 20,
+           "staleness_weighting": "polynomial", "staleness_alpha": 0.5, "staleness_hinge": 4 }
+```
+
+The round keys are checked in every mode: a bad `buffer_size` is an error even with `mode: sync`. A `buffer_size` larger than the number of clients gives a warning.
 
 A worker takes part in at most one collaboration. Workers of a collaboration may share one `model_sha` with `distributedSystemType` `"0"`. Validation runs on every device when the DC is loaded and names the collaboration and field on error. FedProx (`strategy.params.mu`) is applied by libtorch workers since 1.7.2; before, libtorch workers ignored it and FedProx behaved like FedAvg.
 

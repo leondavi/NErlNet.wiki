@@ -68,13 +68,13 @@ xattr -dr com.apple.quarantine ~/Applications/NerlDesigner.app
 
 ## A first look: open an example
 
-The quickest way to learn NerlDesigner is to open a working project and poke at it. Nothing you do here changes the example files until you save.
+The quickest way to learn NerlDesigner is to open a working project and poke at it. You cannot break anything: since 1.7.4 a bundled example opens read-only, and your changes become a copy of your own the moment you keep them (see [Bundled examples stay as shipped](#bundled-examples-stay-as-shipped)).
 
 On a fresh start, the Overview page shows a **Your first cluster** checklist that ticks itself as you go: place devices, entities and workers (open an example, use the FL wizard, or add them by hand); describe the experiment; fix what validation finds; save and run it in NerlWorld. Each item has a button that takes you there. Hide it when you no longer need it; the View menu brings it back.
 
 1. Run `nerlnet designer examples/local_single_machine`.
 
-   **What you'll see:** the Cluster page shows one device frame, `local` at `127.0.0.1`, holding the main server, `router_1`, `source_1`, `source_2`, `client_1` and `client_2`, with four small worker spheres under the clients.
+   **What you'll see:** the Cluster page shows one device frame, `local` at `127.0.0.1`, holding the main server, `router_1`, `source_1`, `source_2`, `client_1` and `client_2`, with four small worker spheres under the clients. Every sphere carries its name inside, and the top bar says *Example (read-only)*.
 2. Click `router_1`.
 
    **What you'll see:** the inspector on the right shows its port, its links and its routing settings.
@@ -111,10 +111,10 @@ The pages scroll in both directions and fit small windows (down to about 980 x 6
 
 ### Parts of the Cluster page
 
-- **Top bar** — the project name (a dot marks unsaved changes), undo/redo, **Save**, **Run in NerlWorld**, the validation badge and the theme button.
+- **Top bar** — the project name (a dot marks unsaved changes; *Example (read-only)* for a bundled example), undo/redo, **Save** (**Save a copy…** for an example), **Run in NerlWorld**, the validation badge and the theme button.
 - **Cluster toolbar** — **Add**, **FL wizard**, **Link mode**, **Arrange**, **Fit**, **Routes**, **Hosts**, **Place all on one device**, **Auto-link (star)**; **Export** and **View** on the right, next to the zoom level. On a narrow window the right-hand group moves to its own row.
 - **Device frames** — each device with its name and IPv4 in the header; the entities placed on it sit inside the frame. After a discovery, a light at the right end of the header shows whether the machine is online, busy or offline.
-- **Entities** — every main server, router, source and client is a half-transparent bubble sphere with a glyph for its kind (see [How the canvas draws a cluster](#how-the-canvas-draws-a-cluster)).
+- **Entities** — every main server, router, source and client is a half-transparent bubble sphere with its name inside (see [How the canvas draws a cluster](#how-the-canvas-draws-a-cluster)).
 - **Router links** — the connection map, drawn as tubes between entities and routers.
 - **Workers** — small spheres on a comb under the client that hosts them. Drag one onto another client to re-host it; double-click to edit its model.
 - **Inspector** — the properties of the selection (device, entity, worker, link or collaboration).
@@ -123,8 +123,29 @@ The pages scroll in both directions and fit small windows (down to about 980 x 6
 ### Opening and saving
 
 1. **Open a project** with `Cmd+O` (File › **Open project folder…**), from File › **Open recent**, from a bundled example on the Overview page, or by dropping a folder on the window. Dropping JSON files imports them (File › **Import JSON files…**, `Cmd+I`).
-2. **Start a new project** with `Cmd+N`. It begins as a small single-machine cluster you can run straight away: device `device_1` at `127.0.0.1`, the main server on port 8081 with its API endpoint on 8082, router `router_1`, source `source_1` and client `client_1` with worker `worker_1`. Everything you add afterwards with **Add**, **Duplicate** or the FL wizard gets a readable name too, such as `router_2` or `worker_2` (see below).
+2. **Start a new project** with `Cmd+N`. It begins as a small single-machine cluster you can run straight away: device `device_1` at `127.0.0.1`, the main server on port 8081 with its API endpoint on 8082, router `router_1`, source `source_1` and client `client_1` with worker `worker_1`. Everything you add afterwards with **Add**, **Duplicate** or the FL wizard gets a readable name too, such as `router_2` or `worker_2` (see below). For anything bigger, the [New cluster wizard](#the-new-cluster-wizard) asks a few plain questions and builds it for you.
 3. **Save** with `Cmd+S`, or **Save to folder…** with `Shift+Cmd+S`. A project that was never saved asks for a folder (starting in `~/.nerlnet/json`).
+
+### The New cluster wizard
+
+**New in 1.7.4.** Not every first cluster is federated, and the FL wizard asks a lot of questions you may not have answers for yet. **New cluster…** is the plain alternative. Open it from the Overview page, File › **New cluster…**, `Shift+Cmd+N` or the command palette, and answer four short steps:
+
+| Step | What you choose |
+|---|---|
+| 1. Devices | a name for the cluster, how many devices and the first IPv4 address |
+| 2. Workers and model | workers per device and the one model they all train (the new-project MLP or a libtorch template) |
+| 3. Data flow | sources, clients and routers, and optionally a CSV file |
+| 4. Review | what will be created, with the live validation result |
+
+**What you'll see:** the new cluster opens on the Cluster page with readable names (`device_N`, `router_N`, `source_N`, `client_N`, `worker_N`, ports from 8083) and it passes validation as created, so you can press **Run in NerlWorld** straight away. Want federated learning instead? That is the [FL wizard](#generate-a-federated-cluster-with-the-fl-wizard).
+
+### Bundled examples stay as shipped
+
+**New in 1.7.4.** The examples that ship with Nerlnet (the `examples/` folder and `inputJsonsFiles/debug` and `inputJsonsFiles/vision` of the checkout) are always there to start over from. Open one from the Overview page, the Library or a folder, and the top bar shows *Example (read-only)*. Explore and edit as much as you like: your first change, or **Save a copy…**, offers to keep your version as `<example>_copy` in your workspace, `~/.nerlnet/json` (or **Change…** for another folder).
+
+- An existing folder is never replaced without your consent.
+- A relative dataset path becomes absolute in the copy, so the copy still finds the example's data.
+- From then on the copy is an ordinary project. Nothing is ever written into the bundled folders.
 
 ![Overview page: project files, counts and bundled examples](https://raw.githubusercontent.com/leondavi/NErlNet/master/website/assets/shots/nd-overview.webp)
 
@@ -134,7 +155,7 @@ The **Library** (`Cmd+L`, File › **Library…**) lists every Nerlnet file in y
 
 ### Command palette
 
-`Cmd+K` opens a fuzzy search over pages and commands, including the FL wizard and Run in NerlWorld.
+`Cmd+K` opens a fuzzy search over pages and commands, including **New cluster…**, the FL wizard and Run in NerlWorld.
 
 ## Build the cluster on the canvas
 
@@ -142,7 +163,7 @@ This is where you spend most of your time. The Cluster page edits two files at o
 
 ### How the canvas draws a cluster
 
-We call it the bubble canvas, and it is meant to be read at a glance. Each kind of entity has its own colour and glyph, and its size says how central it is: the main server is the biggest bubble, workers the smallest.
+We call it the bubble canvas, and it is meant to be read at a glance. Each kind of entity has its own colour, every sphere carries its name inside, and its size says how central it is: the main server is the biggest bubble, workers the smallest.
 
 | What you see | What it means |
 |---|---|
@@ -151,18 +172,21 @@ We call it the bubble canvas, and it is meant to be read at a glance. Each kind 
 | Medium spheres | **clients** (a deeper blue) and **sources** |
 | Small spheres on a comb under a client | the **workers** that client hosts |
 | Violet rings | federated roles in a collaboration |
-| Tubes | router links. They pass behind the bubbles and stop at the glyph, and bend only when a sphere is in the way |
+| Tubes | router links. They pass behind the bubbles and plug into the glass rim, and bend only when a sphere is in the way |
 | Tinted hull and dashed violet edges | a collaboration and its sync edges (turn them on or off in **View**) |
 | Warning circle or error diamond on a sphere | a validation warning or error for that entity |
+| A glass label beside a sphere, with a dot in the sphere's colour | a name too long to fit inside that sphere |
 
-The spheres are half transparent, like soap bubbles, so links and the canvas show through them. Names sit on small plates outside the spheres so they stay readable. The kind colours were chosen to stay distinct for the common forms of colour blindness, and **Export › SVG image…** draws the same bubbles layer for layer.
+The spheres are half transparent, like soap bubbles, so links and the canvas show through them. The colours were chosen to stay distinct for the common forms of colour blindness, and **Export › SVG image…** draws the same bubbles layer for layer.
+
+**Names inside the spheres (new in 1.7.4).** Every sphere shows its name inside, on a dense coloured core with at least 4.5:1 contrast, so you can read the cluster without hovering. A sphere grows to fit its name, but all spheres of one role share one size and one font, so rows stay even: short names are drawn a little larger, slightly long ones a little smaller. A name too long even for the role's largest sphere keeps the role icon inside, and the name goes beside the sphere in a small glass label with a dot in the sphere's colour. That label is placed clear of other spheres, tubes, worker combs, sync arcs and labels, and a name that is still too long is shortened in the middle, so the trailing index (`worker_12`, `client_3`) stays readable. Selection, device frames, **Arrange** and the SVG export all use the new sizes.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/figures/nerldesigner-1-dark.png">
   <img src="images/figures/nerldesigner-1-light.png" alt="A device frame with the crimson main server sphere and its API satellite, a router, a source with a warning badge, a client with three workers on a comb, tubes, label plates and a violet federated ring, each numbered and explained.">
 </picture>
 
-*Reading the bubble canvas: each number points at one kind of thing you will meet on the Cluster page.*
+*Reading the bubble canvas: each number points at one kind of thing you will meet on the Cluster page. This figure was drawn before 1.7.4, when names sat on plates below the spheres (9); today each name sits inside its sphere, or in a glass side label when it is too long.*
 
 ### Add devices and entities
 
@@ -326,7 +350,13 @@ Applying replaces the DC, the connection map and the experiment of the project (
 
 **Strategy parameters** use the names the runtime reads: `server_lr` and `momentum` (FedAvgM), `beta` (trimmed mean), `f` (Krum), `f` and `m` (Multi-Krum), `server_lr`, `beta1`, `beta2` and `tau` (FedAdam, FedYogi, FedAdagrad) and `mu` (FedProx). NerlDesigner validates them, and the participation numbers, with the runtime's rules and messages. Older files written with `server_momentum`, `trim_ratio` or `multi_k`, names the runtime never read, are renamed when you open them, with a note.
 
-The collaboration is drawn as a hull around its members; select it to edit it in the inspector. You can also add collaborations by hand with **Add › Collaboration**. When a project still uses legacy distributed-system types, **Convert legacy FL → collaborations** appears in the toolbar.
+The collaboration is drawn as a hull around its members; select it to edit it in the inspector. You can also add collaborations by hand with **Add › Collaboration**.
+
+**New collaboration settings in 1.7.4.** The collaboration inspector edits the newest federated options with the runtime's own rules and messages:
+
+- **Round mode** (`round.mode`): synchronous rounds, or buffered asynchronous aggregation (FedBuff) with **Buffer size**, **Maximum staleness**, **Staleness weighting**, **Staleness exponent** and **Staleness hinge**. See [Federated Learning Explained](Federated-Learning-Explained#nobody-waits-buffered-aggregation).
+- **Final consensus** for gossip collaborations (`topology.final_consensus`), with its tolerance, maximum rounds and timeout. An `average` consensus on a disconnected graph is flagged before you run.
+- **Compression** lists exactly the codecs the runtime accepts: the uplink list now includes `int8_stochastic`, `topk`, `randk` and `delta_int8`, and the downlink list offers `none`, `float16`, `bfloat16` and `delta_int8`. When a project still uses legacy distributed-system types, **Convert legacy FL → collaborations** appears in the toolbar.
 
 **Image tiles.** The **Image tiles · fusion** recipe builds one shared source, four members that each learn from an 8x8 tile, and a fuser. For any fusion collaboration, the inspector has an **Image tiles** group: you set the image size (C×H×W), the grid (rows × columns), the overlap and, if you like, which tile each member takes. It shows the tile size, the `input_tensor_shape` each member should have, and a live preview of the tiles over the image, with each member's name on its tile. A tile no member takes is drawn in amber, and if the section is invalid you see the validation message right there. The experiment plan counts only the tile each member receives, so the planned bytes shrink accordingly. A project that still uses the older offline tiles (`distributedSystemType` 7) gets a toolbar action, **Convert legacy tiles → fusion with tiles**, which turns each tile group into a fusion collaboration with a generated fuser and, when the tile shape is known, a `tiles` section. The ideas: [Image Tiles and Fusion](Image-Tiles-and-Fusion).
 
@@ -496,7 +526,7 @@ NerlDesigner checks all documents together whenever the project changes, so you 
 
 - the **DC** (settings, ports, unique and reserved names, IPs and placeholders, placement, per-device port conflicts);
 - **collaborations** (including whether members share an architecture);
-- **routing** (policies, link costs, static routes, loops, reachability, the hop limit, failover);
+- **routing** (policies, link costs, static routes, loops, reachability, the hop limit, failover; since 1.7.4 the hop limit is also checked against failover detours, with the *Raise the frame hop limit to H* quick fix for that warning too);
 - the **connection map** (every entity must reach the cluster graph);
 - the **experiment** (batch size against the DC, whether the CSV exists, phases and slices);
 - every **worker file**.
@@ -527,7 +557,7 @@ NerlDesigner checks all documents together whenever the project changes, so you 
 
 | Keys | Action |
 |---|---|
-| `Cmd+N` · `Cmd+O` · `Cmd+I` | new project · open folder · import JSON |
+| `Cmd+N` · `Shift+Cmd+N` · `Cmd+O` · `Cmd+I` | new project · New cluster wizard · open folder · import JSON |
 | `Cmd+S` · `Shift+Cmd+S` | save · save to folder |
 | `Cmd+Z` · `Shift+Cmd+Z` or `Cmd+Y` | undo · redo (up to 200 steps) |
 | `Cmd+1` … `Cmd+7` | Overview, Cluster, Configuration, Workers, Experiment, Validation, Run |
@@ -547,7 +577,7 @@ On the Cluster canvas (while the pointer is over the canvas and no text field ha
 
 </details>
 
-**Appearance.** The View menu has **Dark theme**, **Cluster minimap**, **Cluster legend**, **Reduce motion (no pulses / particles)** and a **UI scale** slider; these are remembered between sessions. Text that does not fit its shape is shortened with an ellipsis and shown in full on hover, and labels too small to read at low zoom are hidden until you zoom in.
+**Appearance.** The View menu has **Dark theme**, **Cluster minimap**, **Cluster legend**, **Reduce motion (no pulses / particles)** and a **UI scale** slider; these are remembered between sessions. Text that does not fit its shape is shortened with an ellipsis and shown in full on hover, and labels too small to read at low zoom are hidden until you zoom in. In the light theme, checkboxes have a clearly visible box edge (3:1 contrast) and an accent check mark, and radio buttons, buttons and fields get a visible edge on white (1.7.4).
 
 ![NerlDesigner in the light theme](https://raw.githubusercontent.com/leondavi/NErlNet/master/website/assets/shots/nd-cluster-light.webp)
 
@@ -560,6 +590,7 @@ Most problems in NerlDesigner show up as a badge or a coloured border long befor
 - If two entities are flagged for the same port, press **Use free port** on one of them.
 - If the router inspector says "Fix the routing errors to see the table.", the routing configuration is invalid (for example a loop or an unreachable destination). Open the Validation page; many routing messages have a one-click fix.
 - If **Hosts** finds nothing, the machines may not run Nerlnet yet, or a firewall blocks port 8484. Start Nerlnet on them and try **Other subnets** with an address.
+- If **Save** offers **Save a copy…** instead of saving, you opened a bundled example; it stays read-only, and your work goes into the copy. See [Bundled examples stay as shipped](#bundled-examples-stay-as-shipped).
 - If a copied macOS app will not open, Gatekeeper is blocking it; see [Install and launch](#install-and-launch).
 
 ## Next steps

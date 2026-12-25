@@ -47,6 +47,7 @@ Every worker sends its results (a loss value per training batch, a prediction pe
 - **Phase results** are collected by the main server. Each record is keyed by worker, source, batch id, batch timestamp, compute time and wire type.
 - They reach the API endpoint as **NRES v1** chunks, a compact binary format. A chunk is flushed every `results.chunkBytes` bytes (default 4 MiB) or every `results.flushIntervalMs` (default 2 s), and the last chunk is sent right before the "phase done" acknowledgement. Each phase run carries a tag chosen by the `ApiServer`, so chunks from an earlier run are never mixed in. Older main servers send one JSON message instead; the format is negotiated every phase (`nerlnetSettings.results.format`: `auto`, `json`, `nres1`).
 - **Communication statistics** are requested by the `ApiServer` after each phase: every entity reports its counters through the routers to the main server, which forwards them.
+- **Delivery.** Since 1.7.4 the main server retries every ack and results chunk for up to 15 s, so an `ApiServer` that restarts or is briefly unreachable loses nothing; retries carry the same sequence number, and duplicates are dropped. Results chunks also decode about 3x faster, and phase results take about 60 % less memory.
 - **Partial results.** If a results chunk never arrives, the phase is still processed with what was received. The `Stats` object is flagged (`stats.results_partial`, with the chunk numbers in `stats.missing_results_chunks`) and the missing batches are counted as missed. NerlWorld shows such runs as partial.
 
 </details>
@@ -272,18 +273,31 @@ Since 1.7.2 these values measure the Nerlnet VM (the Erlang process with its nat
 
 ## Federated learning
 
-Every round, the server of a collaboration posts a record to the API endpoint: participants, stragglers, samples, bytes up and down, update norms, strategy, mean loss and whether the round was skipped.
+Every round, the server of a collaboration posts a record to the API endpoint: participants, stragglers, samples, bytes up and down, update norms, strategy, mean loss, global loss and, since 1.7.4, global accuracy, how the round closed and whether it was skipped. In [buffered mode](Federated-Learning-Explained#nobody-waits-buffered-aggregation) every aggregation posts such a record. Gossip peers report every mix.
 
 ```python
 train_stats.get_fl_rounds_df()                      # one row per (collaboration, round)
 train_stats.get_fl_communication_cost(plot=True)    # bytes per round and cumulative
 train_stats.get_fl_participation()                  # per round and worker: participated or straggler
+train_stats.get_gossip_mixes_df()                   # gossip: one row per mix of a peer (1.7.4)
+train_stats.get_gossip_consensus(plot=True)         # gossip: how far the peers still disagree (1.7.4)
 ```
 
 <details>
 <summary><b>Columns of get_fl_rounds_df()</b></summary>
 
-collaboration, round, version, strategy, server, t_start_us, t_end_us, duration_ms, num_participants, num_stragglers, participation_rate, samples, bytes_up, bytes_down, bytes_total, mean_update_norm, max_update_norm, skipped, phase.
+collaboration, round, version, strategy, server, t_start_us, t_end_us, duration_ms, num_participants, num_stragglers, participation_rate, samples, bytes_up, bytes_down, bytes_total, mean_update_norm, max_update_norm, skipped, phase, mean_loss, global_loss, global_accuracy, client_loss, closed_by, pseudo_gradient_norm.
+
+Buffered collaborations (1.7.4) add mode, buffer_size, buffered_updates, staleness_mean, staleness_max and dropped_stale (empty for synchronous rounds). With downlink `delta_int8` the round record also carries `downlink_full`, the number of clients that got the full model instead of the change.
+
+</details>
+
+**`global_loss` and `global_accuracy`.** Both come from the same forward pass: the first batch each client trains on a new global model, measured before the optimizer step, averaged by the server weighted by samples. `global_accuracy` (new in 1.7.4) is reported for classification models on libtorch and ONNX Runtime workers; a regression model, or a round where no client reported one, leaves it empty. `closed_by` says how a round ended: `complete`, `deadline` or `phase_end`, and in buffered mode also `buffer_full`.
+
+<details>
+<summary><b>Columns of get_gossip_mixes_df()</b></summary>
+
+kind (`mix` while training, `consensus` for a round of the final consensus, `final` at the end of a peer's final consensus), step, mix, round, rounds, num_neighbours, num_mixed, mixed, silent, consensus_distance (the L2 distance between the peer's model and the average of the neighbour models it mixed; 0 means it agrees with them), agreed, leader and timeouts (final consensus), phase.
 
 </details>
 

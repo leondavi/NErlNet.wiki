@@ -140,7 +140,7 @@ cd src_rs && cargo test --workspace && cargo clippy --workspace --all-targets --
 cmake --build build/release --target torch_bridge_tests && ./build/release/src_cpp/torchBridge/torch_bridge_tests
 ```
 
-Routing and image tiles have shared golden vectors (routing: `src_erl/NerlnetApp/test/data/routing/`), checked by the Erlang code, the Python mirror and, for routing, the Rust engine of the apps, so all of them compute the same tables and print the same messages. The Erlang fixes of 1.7.2 each come with a regression test; keep that habit when you fix a bug.
+Routing and image tiles have shared golden vectors (routing: `src_erl/NerlnetApp/test/data/routing/`), checked by the Erlang code, the Python mirror and, for routing, the Rust engine of the apps, so all of them compute the same tables and print the same messages. Since 1.7.4 the routing vectors carry a `longestDetour` field with detour cases for the TTL check, and federated settings have their own vectors too (`src_erl/NerlnetApp/test/data/collab/`: `consensus_golden.json` for the gossip final consensus, `round_mode_golden.json` for the buffered round mode), so the main server, the apiServer, NerlDesigner and NerlWorld validate with the same messages. The Erlang fixes of 1.7.2 each come with a regression test; keep that habit when you fix a bug.
 
 ## Continuous integration
 
@@ -149,10 +149,10 @@ Every pull request runs `.github/workflows/pr.yml`:
 | Job | What it does |
 |---|---|
 | Legacy path guard | Fails if anything references the removed `/usr/local/lib/nerlnet-lib` link |
-| Installer tests (Ubuntu 24.04 and macOS 14) | `tests/NerlnetInstallTest.sh`, and a check that the website serves `install.sh` |
+| Installer tests (Ubuntu 24.04 and macOS 15) | `tests/NerlnetInstallTest.sh`, and a check that the website serves `install.sh` |
 | Linux (Ubuntu 24.04, OTP 28) | Per-user install, build with all backends, `nerlnet doctor --deep`, native bridge tests, source NIF, legacy model, ONNX and torch NIF tests, `rebar3 eunit`, pytest, both full-flow experiments |
 | Linux non-root | Installs with a fake `sudo` first on PATH and fails if it is ever called; dry run writes nothing; re-run is idempotent; uninstall |
-| macOS 14 (arm64) | Per-user install with Homebrew system packages, build, doctor, source NIF and torch NIF tests |
+| macOS 15 (arm64, Python 3.12) | Per-user install with Homebrew system packages, build, doctor, source NIF and torch NIF tests |
 | Rust | `cargo test --workspace` and `cargo clippy` with warnings as errors |
 
 Run at least `nerlnet test` and the per-language tests that cover your change before asking for review.
